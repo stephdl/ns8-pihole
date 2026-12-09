@@ -86,18 +86,19 @@ router, and make it give the node address as DNS server. The steps are in the
 
 ```mermaid
 flowchart LR
-    L["LAN devices"] -- "53" --> N["NS8 node<br/>port 53 open"]
-    I["Internet"] -- "53" --> R{"Router or<br/>provider firewall"}
-    R -- "blocked" --> X["no answer"]
-    R -. "if forwarded or<br/>public node" .-> N
+    L["Private networks<br/>LAN, VPN"] -- "53" --> F{"node firewall"}
+    I["Internet"] -- "53" --> F
+    F -- "accepted" --> N["Pi-hole"]
+    F -- "dropped" --> X["no answer"]
 ```
 
-The module opens port 53, TCP and UDP, in the public zone of the node firewall. On a node with a
-public address, Pi-hole then answers anyone on the Internet. An open resolver gets abused for
-attacks on other people.
+The module opens port 53, TCP and UDP, only to the private networks: `10.0.0.0/8`,
+`172.16.0.0/12`, `192.168.0.0/16`, the carrier-grade NAT range `100.64.0.0/10`, and in IPv6
+`fc00::/7` and `fe80::/10`. Queries from any other address are dropped. A resolver open to the
+Internet gets abused for attacks on other people.
 
-On such a node, block port 53 from the Internet in the firewall of your provider, or keep Pi-hole
-on a node of the LAN only. Never forward port 53 from your router to the node.
+Devices that reach the node from a public address, like a phone on a mobile network, cannot use
+Pi-hole. Give them access through a VPN, for example with ns8-roadwarrior.
 
 ## Backup, restore and clone
 

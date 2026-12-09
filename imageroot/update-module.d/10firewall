@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import os
+import agent
+import pihole_firewall
+
+# Earlier versions opened port 53 to everyone: keep it for the private networks only.
+# The new rules go first, so the clients of the LAN never lose DNS.
+agent.assert_exp(agent.add_rich_rules(pihole_firewall.dns_rich_rules()), "firewall rules not added")
+agent.remove_public_service(os.environ['MODULE_ID'])

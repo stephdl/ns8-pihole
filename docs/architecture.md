@@ -10,7 +10,7 @@ flowchart LR
     D["LAN devices"]
     B["Browser"]
     subgraph NS8["NS8 node"]
-        FW["firewall, public zone<br/>53/tcp, 53/udp"]
+        FW["firewall rich rules<br/>53 from private networks"]
         T["Traefik :443<br/>route pihole1"]
         subgraph Pod["rootless pod pihole"]
             P["pihole-app<br/>DNS :53, web :80"]
@@ -22,9 +22,11 @@ flowchart LR
     P --> U
 ```
 
-The pod publishes port 53, TCP and UDP, on every address of the node. `create-module` opens both
-in the public zone of the firewall, as the service named after the instance. Pi-hole runs with
-`FTLCONF_dns_listeningMode=all`, so it answers queries from any network.
+The pod publishes port 53, TCP and UDP, on every address of the node. `create-module` adds firewall
+rich rules that accept them from the private networks only. The list is in
+`imageroot/pypkg/pihole_firewall.py`. An update moves older instances from the public service to
+these rules. Pi-hole runs with `FTLCONF_dns_listeningMode=all`: the firewall, not Pi-hole, keeps
+the Internet out.
 
 The core gives one TCP port. The pod publishes the Pi-hole web server on `127.0.0.1` with it,
 behind Traefik. `configure-module` sets the Traefik route for `host`.
@@ -100,4 +102,4 @@ restored password. `clone-module` does the same with the settings of the source.
 | `configure-module` | checks the host, writes the password, sets the route, restarts the pod |
 | `get-configuration` | host, redirection, Let's Encrypt, web password, whether port 53 is taken |
 | `clone-module`, `restore-module` | configure again with the saved settings |
-| `destroy-module` | removes the route, closes port 53 |
+| `destroy-module` | removes the route, removes the rich rules of port 53 |

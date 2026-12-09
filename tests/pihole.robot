@@ -56,6 +56,18 @@ Check if the DNS server answers
     Should Be Equal As Integers    ${rc}  0
     Should Not Be Equal    ${output.strip()}    0
 
+Check if port 53 is open to the private networks only
+    # An open resolver on the Internet is abused for DNS amplification
+    ${output}  ${rc} =    Execute Command    firewall-cmd --list-rich-rules
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    rule family="ipv4" source address="192.168.0.0/16" port port="53" protocol="udp" accept
+    ${output} =    Execute Command    firewall-cmd --list-ports
+    Should Not Contain    ${output}    53/udp
+    ${rc} =    Execute Command    firewall-cmd --info-service=${module_id}
+    ...    return_rc=True  return_stdout=False
+    Should Not Be Equal As Integers    ${rc}  0
+
 Check if the services are running
     ${rc} =    Execute Command
     ...    runagent -m ${module_id} systemctl --user is-active pihole.service pihole-app.service

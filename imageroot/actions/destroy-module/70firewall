@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 
 #
-# Copyright (C) 2024 Nethesis S.r.l.
+# Copyright (C) 2026 Nethesis S.r.l.
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
 import os
 import agent
+import pihole_firewall
 
+# Rich rules have no owner: they are removed by their text
+agent.remove_rich_rules(pihole_firewall.dns_rich_rules())
+# Instances made before the rich rules opened port 53 to everyone
 agent.remove_public_service(os.environ['MODULE_ID'])
