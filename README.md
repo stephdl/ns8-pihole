@@ -39,7 +39,7 @@ The output of the command returns the instance name, for example `pihole1`. Then
 Settings page, or:
 
 ```sh
-api-cli run module/pihole1/configure-module --data '{"host": "pihole.example.org", "http2https": true, "lets_encrypt": false, "webpassword": "Choose-a-password"}'
+api-cli run module/pihole1/configure-module --data '{"host": "pihole.example.org", "http2https": true, "lets_encrypt": false, "webpassword": "Choose,a-Pass1"}'
 ```
 
 Open `https://pihole.example.org/admin` and log in with the password. Then set the address of

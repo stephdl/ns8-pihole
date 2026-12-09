@@ -93,24 +93,48 @@
                 $t("settings.enabled")
               }}</template>
             </cv-toggle>
-            <cv-text-input
-              :label="$t('settings.auth_password')"
-              type="password"
-              :helper-text="
-                pihole_is_configured ? $t('settings.webpassword_keep') : ''
-              "
-              min="8"
-              v-model.trim="webpassword"
+            <NsToggle
+              v-if="pihole_is_configured"
+              key="changeWebpassword"
+              value="changeWebpassword"
+              :label="$t('settings.change_webpassword')"
+              v-model="isChangePassword"
+              :disabled="loading.getConfiguration || loading.configureModule"
               class="mg-bottom"
-              :invalid-message="$t(error.webpassword)"
+            >
+              <template slot="text-left">{{
+                $t("settings.disabled")
+              }}</template>
+              <template slot="text-right">{{
+                $t("settings.enabled")
+              }}</template>
+            </NsToggle>
+            <NsPasswordInput
+              v-if="isPasswordActive"
+              key="webpassword"
+              v-model="webpassword"
+              :newPasswordLabel="$t('settings.auth_password')"
+              :confirmPasswordLabel="$t('settings.webpassword_confirm')"
+              :newPasswordInvalidMessage="$t(error.webpassword)"
+              :confirmPasswordInvalidMessage="$t(error.webpassword_confirm)"
+              :passwordHideLabel="core.$t('password.hide_password')"
+              :passwordShowLabel="core.$t('password.show_password')"
+              :lengthLabel="core.$t('password.long_enough')"
+              :lowercaseLabel="core.$t('password.lowercase_letter')"
+              :uppercaseLabel="core.$t('password.uppercase_letter')"
+              :numberLabel="core.$t('password.number')"
+              :symbolLabel="core.$t('password.symbol')"
+              :equalLabel="core.$t('password.equal')"
+              :focus="focusPasswordField"
+              :minLength="8"
               :disabled="
                 loading.getConfiguration ||
                 loading.configureModule ||
                 (dns_ports_bound && !pihole_is_configured)
               "
-              ref="webpassword"
-            >
-            </cv-text-input>
+              @passwordValidation="onPasswordValidation"
+              class="mg-bottom"
+            />
             <!-- advanced options -->
             <!-- <cv-accordion ref="accordion" class="maxwidth mg-bottom">
               <cv-accordion-item :open="toggleAccordion[0]">
@@ -178,6 +202,9 @@ export default {
       urlCheckInterval: null,
       host: "",
       webpassword: "",
+      isChangePassword: false,
+      passwordValidation: null,
+      focusPasswordField: { element: "" },
       pihole_is_configured: false,
       dns_ports_bound: false,
       isLetsEncryptEnabled: false,
@@ -193,11 +220,26 @@ export default {
         lets_encrypt: "",
         http2https: "",
         webpassword: "",
+        webpassword_confirm: "",
       },
     };
   },
   computed: {
     ...mapState(["instanceName", "core", "appName"]),
+    isPasswordActive() {
+      // before the configuration loads every instance looks unconfigured
+      if (this.loading.getConfiguration) {
+        return false;
+      }
+      return !this.pihole_is_configured || this.isChangePassword;
+    },
+  },
+  watch: {
+    isChangePassword() {
+      this.webpassword = "";
+      this.error.webpassword = "";
+      this.error.webpassword_confirm = "";
+    },
   },
   created() {
     this.getConfiguration();
@@ -213,6 +255,9 @@ export default {
     next();
   },
   methods: {
+    onPasswordValidation(validation) {
+      this.passwordValidation = validation;
+    },
     async getConfiguration() {
       this.loading.getConfiguration = true;
       this.error.getConfiguration = "";
@@ -262,8 +307,9 @@ export default {
       this.isHttpToHttpsEnabled = config.http2https;
       this.pihole_is_configured = config.pihole_is_configured;
       this.dns_ports_bound = config.dns_ports_bound;
-      // The password is never read back: an empty field keeps the current one
+      // The password is never read back
       this.webpassword = "";
+      this.isChangePassword = false;
       this.loading.getConfiguration = false;
       this.focusElement("host");
     },
@@ -279,13 +325,28 @@ export default {
         }
         isValidationOk = false;
       }
-      if (!this.webpassword && !this.pihole_is_configured) {
-        this.error.webpassword = "common.required";
-
-        if (isValidationOk) {
-          this.focusElement("webpassword");
+      if (this.isPasswordActive) {
+        const v = this.passwordValidation;
+        const isStrong =
+          v &&
+          v.isLengthOk &&
+          v.isLowercaseOk &&
+          v.isUppercaseOk &&
+          v.isNumberOk &&
+          v.isSymbolOk;
+        if (!isStrong) {
+          this.error.webpassword = "settings.webpassword_too_weak";
+          if (isValidationOk) {
+            this.focusPasswordField = { element: "newPassword" };
+          }
+          isValidationOk = false;
+        } else if (!v.isEqualOk) {
+          this.error.webpassword_confirm = "settings.webpassword_mismatch";
+          if (isValidationOk) {
+            this.focusPasswordField = { element: "confirmPassword" };
+          }
+          isValidationOk = false;
         }
-        isValidationOk = false;
       }
       return isValidationOk;
     },
@@ -340,7 +401,7 @@ export default {
             host: this.host,
             lets_encrypt: this.isLetsEncryptEnabled,
             http2https: this.isHttpToHttpsEnabled,
-            ...(this.webpassword && { webpassword: this.webpassword }),
+            ...(this.isPasswordActive && { webpassword: this.webpassword }),
           },
           extra: {
             title: this.$t("settings.instance_configuration", {
