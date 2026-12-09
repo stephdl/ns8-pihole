@@ -52,13 +52,12 @@ the node as DNS server in your router, see the [client guide](docs/client-guide.
 - The Pi-hole DHCP server cannot run. Another DHCP server must give Pi-hole as DNS server.
 - Port 53 is open in the firewall of the node. On a node with a public address, Pi-hole answers
   the whole Internet. Block port 53 on the router or the provider firewall.
-- `get-configuration` returns the web password in plain text.
 
 ## Testing
 
 The Robot Framework tests in [tests/](tests/) install the module, configure it, check the login
-page, the DNS answer on port 53, the services, and that a configuration without password is
-refused. The CI runs them in a QEMU virtual machine after each image build. The UI cases run on
+page, the DNS answer on port 53, the services, that the password is never read back, and that a
+configuration without password keeps it. The CI runs them in a QEMU virtual machine after each image build. The UI cases run on
 demand, or when Renovate changes the UI.
 
 The runner lives in `ns8-github-actions`. Install it once:

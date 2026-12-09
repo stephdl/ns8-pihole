@@ -47,8 +47,8 @@ All four fields are required.
 - `http2https`: redirect HTTP to HTTPS (true/false).
 - `lets_encrypt`: request a Let's Encrypt certificate (true/false). Needs a public name pointing
   to the node.
-- `webpassword`: password of the Pi-hole web admin. It is required at each configuration: send
-  the current one to keep it. The Settings page fills it in for you.
+- `webpassword`: password of the Pi-hole web admin. Required the first time. Leave it out
+  later to keep the current one.
 
 Saving restarts Pi-hole. DNS answers stop for a few seconds.
 
@@ -58,7 +58,7 @@ Read the settings with:
 api-cli run module/pihole1/get-configuration
 ```
 
-It returns the web password in plain text. Anyone with the reader role on the module can read it.
+It never returns the web password.
 
 ## The web admin
 

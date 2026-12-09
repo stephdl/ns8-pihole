@@ -95,8 +95,10 @@
             </cv-toggle>
             <cv-text-input
               :label="$t('settings.auth_password')"
-              placeholder="Nethesis,1234"
               type="password"
+              :helper-text="
+                pihole_is_configured ? $t('settings.webpassword_keep') : ''
+              "
               min="8"
               v-model.trim="webpassword"
               class="mg-bottom"
@@ -260,7 +262,8 @@ export default {
       this.isHttpToHttpsEnabled = config.http2https;
       this.pihole_is_configured = config.pihole_is_configured;
       this.dns_ports_bound = config.dns_ports_bound;
-      this.webpassword = config.webpassword;
+      // The password is never read back: an empty field keeps the current one
+      this.webpassword = "";
       this.loading.getConfiguration = false;
       this.focusElement("host");
     },
@@ -276,7 +279,7 @@ export default {
         }
         isValidationOk = false;
       }
-      if (!this.webpassword) {
+      if (!this.webpassword && !this.pihole_is_configured) {
         this.error.webpassword = "common.required";
 
         if (isValidationOk) {
@@ -337,7 +340,7 @@ export default {
             host: this.host,
             lets_encrypt: this.isLetsEncryptEnabled,
             http2https: this.isHttpToHttpsEnabled,
-            webpassword: this.webpassword,
+            ...(this.webpassword && { webpassword: this.webpassword }),
           },
           extra: {
             title: this.$t("settings.instance_configuration", {

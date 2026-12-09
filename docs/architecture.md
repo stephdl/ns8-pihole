@@ -98,6 +98,6 @@ restored password. `clone-module` does the same with the settings of the source.
 | --- | --- |
 | `create-module` | opens 53/tcp and 53/udp |
 | `configure-module` | checks the host, writes the password, sets the route, restarts the pod |
-| `get-configuration` | host, redirection, Let's Encrypt, web password, whether port 53 is taken |
+| `get-configuration` | host, redirection, Let's Encrypt, whether port 53 is taken, never the password |
 | `clone-module`, `restore-module` | configure again with the saved settings |
 | `destroy-module` | removes the route, closes port 53 |
