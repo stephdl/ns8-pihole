@@ -7,16 +7,14 @@
         {
             "host": "pihole.domain.org",
             "http2https": true,
-            "lets_encrypt": true,
-            "webpassword": "password"
+            "lets_encrypt": true
         }
     ],
     "type": "object",
     "required": [
         "host",
         "http2https",
-        "lets_encrypt",
-        "webpassword"
+        "lets_encrypt"
     ],
     "properties": {
         "host": {
@@ -33,11 +31,6 @@
             "type": "boolean",
             "title": "HTTP to HTTPS redirection",
             "description": "Redirect all the HTTP requests to HTTPS"
-        },
-        "webpassword": {
-            "type": "string",
-            "title": "Web password",
-            "description": "Password for the web interface"
         }
     }
 }

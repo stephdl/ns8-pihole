@@ -62,15 +62,24 @@ Check if the services are running
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
-Check if a configuration without the password is refused
-    # The agent exits 10 on a JSON Schema input validation failure
-    ${errors}  ${rc} =    Execute Command
+Check if the configuration does not return the password
+    # Every reader of the module can run get-configuration
+    ${output}  ${rc} =    Execute Command    api-cli run module/${module_id}/get-configuration --data '{}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Not Contain    ${output}    ${TEST_PASSWORD}
+    Should Not Contain    ${output}    webpassword
+
+Check if a configuration without the password keeps the current one
+    ${output}  ${rc} =    Execute Command
     ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","http2https":false,"lets_encrypt":false}'
     ...    return_rc=True
-    Should Be Equal As Integers    ${rc}  10
-    # A missing required field is reported on the whole object, and the field
-    # name goes to stderr, which Execute Command does not return here
-    Should Contain    ${errors}    (root)_required
+    Should Be Equal As Integers    ${rc}  0
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} cat password.env
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    WEBPASSWORD=${TEST_PASSWORD}
 
 Take screenshots of the module pages
     [Documentation]    Capture what cluster-admin shows, for the software center

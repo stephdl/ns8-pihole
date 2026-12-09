@@ -42,7 +42,6 @@ def are_ports_53_bound(ip='127.0.0.1'):
 config['pihole_is_configured'] = True if os.path.exists("password.env") else False
 
 config["dns_ports_bound"] = are_ports_53_bound()
-config["webpassword"] = agent.read_envfile("password.env")["WEBPASSWORD"] if os.path.exists("password.env") else "Nethesis,1234"
 
 # Dump the configuration to stdout
 json.dump(config, fp=sys.stdout)

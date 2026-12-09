@@ -12,5 +12,6 @@ import agent
 data = json.load(sys.stdin)
 
 # this values must exists in the json stdin
-password = {"WEBPASSWORD":data["webpassword"]}
-agent.write_envfile("password.env", password)
+# Without a new password the current one is kept
+if data.get("webpassword"):
+    agent.write_envfile("password.env", {"WEBPASSWORD": data["webpassword"]})
