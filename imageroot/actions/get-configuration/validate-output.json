@@ -48,6 +48,11 @@
             "type": "boolean",
             "title": "Port 853 in use",
             "description": "Another process holds port 853 while DNS over TLS is off"
+        },
+        "custom_certificate": {
+            "type": "boolean",
+            "title": "Uploaded certificate",
+            "description": "A certificate uploaded to Traefik covers the host name, by exact name or wildcard"
         }
     }
 }

@@ -238,10 +238,13 @@ Check if DNS over TLS is refused while 853 is busy
     Wait Until Keyword Succeeds    30s    5s    DNS server answers    tcp
     [Teardown]    Stop the 853 listener    ${pid}
 
-Check if DNS over TLS needs Let's Encrypt
+Check if DNS over TLS needs a trusted certificate
+    # No certificate is uploaded for the test host yet
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[custom_certificate]    ${FALSE}
     ${output}  ${rc} =    Configure module    "lets_encrypt":false,"dot_enabled":true
     Should Not Be Equal As Integers    ${rc}  0
-    Should Contain    ${output}    dot_requires_lets_encrypt
+    Should Contain    ${output}    dot_requires_certificate
     ${config} =    Read configuration
     Should Be Equal    ${config}[dot_enabled]    ${FALSE}
 
@@ -303,27 +306,9 @@ Check if the TLS key is private and not backed up
     Should Not Contain    ${output}    tls-certs
 
 Check if the certificate follows a certificate-changed event
-    ${traefik}  ${rc} =    Execute Command
-    ...    runagent -m ${module_id} python3 -c 'import agent; print(agent.resolve_agent_id("traefik@node").removeprefix("module/"))'
-    ...    return_rc=True
-    Should Be Equal As Integers    ${rc}  0
-    ${traefik} =    Set Variable    ${traefik.strip()}
+    ${traefik} =    Default Traefik
     ${cert_dir} =    Execute Command    mktemp -d
-    # As the ns8-traefik tests do: a self-signed upload is refused otherwise
-    ${rc} =    Execute Command
-    ...    runagent -m ${traefik} python3 -c 'import agent; agent.set_env("UPLOAD_CERTIFICATE_VERIFY_TYPE", "selfsign")'
-    ...    return_rc=True  return_stdout=False
-    Should Be Equal As Integers    ${rc}  0
-    ${output}  ${rc} =    Execute Command
-    ...    openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=${TEST_HOST} -addext subjectAltName=DNS:${TEST_HOST} -keyout ${cert_dir}/server.key -out ${cert_dir}/server.pem 2>&1
-    ...    return_rc=True
-    Should Be Equal As Integers    ${rc}  0    msg=${output}
-    ${expected} =    Execute Command    openssl x509 -in ${cert_dir}/server.pem -noout -fingerprint -sha256
-    Should Not Be Empty    ${expected}
-    ${output}  ${rc} =    Execute Command
-    ...    api-cli run module/${traefik}/upload-certificate --data '{"keyFile":"'$(base64 -w0 ${cert_dir}/server.key)'","certFile":"'$(base64 -w0 ${cert_dir}/server.pem)'"}'
-    ...    return_rc=True
-    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${expected} =    Upload a certificate for the test host    ${traefik}    ${cert_dir}
     Wait Until Keyword Succeeds    120s    5s    DoT certificate fingerprint is    ${expected}
     [Teardown]    Remove the uploaded certificate    ${traefik}    ${cert_dir}
 
@@ -355,6 +340,19 @@ Check if DNS over TLS can be disabled
     ${output}  ${rc} =    Configure module    "lets_encrypt":false
     Should Be Equal As Integers    ${rc}  0    msg=${output}
     Wait Until Keyword Succeeds    60s    5s    DNS server answers    udp
+
+Check if an uploaded certificate allows DNS over TLS without Let's Encrypt
+    ${traefik} =    Default Traefik
+    ${cert_dir} =    Execute Command    mktemp -d
+    ${expected} =    Upload a certificate for the test host    ${traefik}    ${cert_dir}
+    Wait Until Keyword Succeeds    60s    5s    Custom certificate is reported
+    ${output}  ${rc} =    Configure module    "lets_encrypt":false,"dot_enabled":true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dot_enabled]    ${TRUE}
+    Wait Until Keyword Succeeds    60s    5s    DoT container is active
+    Wait Until Keyword Succeeds    120s    5s    DoT certificate fingerprint is    ${expected}
+    [Teardown]    Turn off DoT and remove the certificate    ${traefik}    ${cert_dir}
 
 Take screenshots of the module pages
     [Documentation]    Capture what cluster-admin shows, for the software center
@@ -609,3 +607,39 @@ DoT is running in get-health
     ${dot} =    Set Variable    ${health}[pihole_dot]
     Should Not Be Equal    ${dot}    ${None}
     Should Be True    $dot['running']
+
+Default Traefik
+    ${traefik}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} python3 -c 'import agent; print(agent.resolve_agent_id("traefik@node").removeprefix("module/"))'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    RETURN    ${traefik.strip()}
+
+Upload a certificate for the test host
+    [Arguments]    ${traefik}    ${cert_dir}
+    # As the ns8-traefik tests do: a self-signed upload is refused otherwise
+    ${rc} =    Execute Command
+    ...    runagent -m ${traefik} python3 -c 'import agent; agent.set_env("UPLOAD_CERTIFICATE_VERIFY_TYPE", "selfsign")'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    ${output}  ${rc} =    Execute Command
+    ...    openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=${TEST_HOST} -addext subjectAltName=DNS:${TEST_HOST} -keyout ${cert_dir}/server.key -out ${cert_dir}/server.pem 2>&1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${fingerprint} =    Execute Command    openssl x509 -in ${cert_dir}/server.pem -noout -fingerprint -sha256
+    Should Not Be Empty    ${fingerprint}
+    ${output}  ${rc} =    Execute Command
+    ...    api-cli run module/${traefik}/upload-certificate --data '{"keyFile":"'$(base64 -w0 ${cert_dir}/server.key)'","certFile":"'$(base64 -w0 ${cert_dir}/server.pem)'"}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    RETURN    ${fingerprint}
+
+Custom certificate is reported
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[custom_certificate]    ${TRUE}
+
+Turn off DoT and remove the certificate
+    [Arguments]    ${traefik}    ${cert_dir}
+    Configure module    "lets_encrypt":false,"dot_enabled":false
+    Remove the uploaded certificate    ${traefik}    ${cert_dir}
+    Wait Until Keyword Succeeds    60s    5s    Port 853 is closed

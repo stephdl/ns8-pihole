@@ -153,11 +153,11 @@
                   class="maxwidth"
                 />
                 <NsInlineNotification
-                  v-if="isDotEnabled && !isLetsEncryptEnabled"
+                  v-if="isDotCertificateMissing"
                   kind="warning"
-                  :title="$t('settings.dns_over_tls_lets_encrypt_title')"
+                  :title="$t('settings.dns_over_tls_certificate_title')"
                   :description="
-                    $t('settings.dns_over_tls_lets_encrypt_description')
+                    $t('settings.dns_over_tls_certificate_description')
                   "
                   :showCloseButton="false"
                   lowContrast
@@ -292,6 +292,8 @@ export default {
       dns_ports_bound: false,
       dot_port_bound: false,
       isLetsEncryptEnabled: false,
+      customCertificate: false,
+      loadedHost: "",
       isHttpToHttpsEnabled: true,
       isRecursiveResolutionEnabled: false,
       isDotEnabled: false,
@@ -320,10 +322,19 @@ export default {
         (this.dns_ports_bound && !this.pihole_is_configured)
       );
     },
+    isDotCertificateMissing() {
+      // custom_certificate is for the saved host, so a new host is left to the backend
+      return (
+        this.isDotEnabled &&
+        !this.isLetsEncryptEnabled &&
+        !this.customCertificate &&
+        (this.host || "").trim() === this.loadedHost
+      );
+    },
     isSaveDisabled() {
       return (
         this.isFormDisabled ||
-        (this.isDotEnabled && !this.isLetsEncryptEnabled) ||
+        this.isDotCertificateMissing ||
         !(this.host || "").trim()
       );
     },
@@ -420,6 +431,8 @@ export default {
     getConfigurationCompleted(taskContext, taskResult) {
       const config = taskResult.output;
       this.host = config.host;
+      this.loadedHost = (config.host || "").trim();
+      this.customCertificate = config.custom_certificate;
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isHttpToHttpsEnabled = config.http2https;
       this.isRecursiveResolutionEnabled = config.recursive_resolution;

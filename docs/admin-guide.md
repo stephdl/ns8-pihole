@@ -55,8 +55,9 @@ EOF
   **Change the web password** to set a new one.
 - `recursive_resolution`: resolve names with the Unbound resolver of the module (true/false). Leave
   it out to keep the current choice. See [Upstream DNS servers](#upstream-dns-servers).
-- `dot_enabled`: answer DNS over TLS on port 853 (true/false). Needs `lets_encrypt` true. Leave it
-  out to keep the current choice. See [DNS over TLS](#dns-over-tls).
+- `dot_enabled`: answer DNS over TLS on port 853 (true/false). Needs `lets_encrypt` true, or a
+  certificate uploaded to Traefik for `host`. Leave it out to keep the current choice. See
+  [DNS over TLS](#dns-over-tls).
 
 Saving restarts Pi-hole. DNS answers stop for a few seconds.
 
@@ -137,10 +138,17 @@ The **DNS over TLS** option of the Settings page answers encrypted DNS queries o
 Android Private DNS and other DoT clients can use it. A new install has the option off, and port
 853 stays closed.
 
-Turn on **Let's Encrypt** first. DoT clients check the certificate, and the module refuses
-`dot_enabled` true when `lets_encrypt` is false. Port 853 serves the certificate of the host name
-of the Settings page, the same one as the web admin. Point the DoT clients to this name. When
-Traefik renews the certificate, port 853 follows it.
+DoT clients check the certificate, so it must be trusted. Turn on **Let's Encrypt**, or upload a
+certificate for the host name in **Settings > TLS certificates** of the cluster admin.
+An uploaded certificate covers the host name when one of its names is the host
+name itself, or the wildcard of its parent domain: `*.example.org` covers
+`pihole.example.org`. Without either, the module refuses `dot_enabled` true with the validation
+error `dot_requires_certificate`. `get-configuration` returns `custom_certificate: true` when an
+uploaded certificate covers the saved host name.
+
+Port 853 serves the certificate of the host name of the Settings page, the same one as the web
+admin. Point the DoT clients to this name. When Traefik renews or replaces the certificate, port
+853 follows it.
 
 When the option is on, the module opens 853/tcp in the node firewall. Turn it off to close it.
 Port 53 stays open in both cases.
