@@ -17,6 +17,12 @@ reponame="pihole"
 # Node.js 25+ no longer ships Corepack, install it from npm
 # renovate: datasource=npm packageName=corepack
 corepack_version=0.37.0
+# Base image of the Unbound recursive resolver
+# renovate: datasource=docker packageName=docker.io/library/alpine
+alpine_version=3.25.1
+# Bump the alpine_3_25 repository by hand when alpine_version moves to a new branch
+# renovate: datasource=repology packageName=alpine_3_25/unbound
+unbound_version=1.26.3
 
 # Create a new empty container image
 container=$(buildah from scratch)
@@ -44,7 +50,7 @@ buildah config --entrypoint=/ \
     --label="org.nethserver.max-per-node=1" \
     --label="org.nethserver.tcp-ports-demand=1" \
     --label="org.nethserver.rootfull=0" \
-    --label="org.nethserver.images=docker.io/pihole/pihole:2026.11.0" \
+    --label="org.nethserver.images=docker.io/pihole/pihole:2026.11.0 ${repobase}/pihole-unbound:${IMAGETAG:-latest}" \
     --label="org.nethserver.min-core=3.20.1" \
     "${container}"
 # Commit the image
@@ -52,6 +58,17 @@ buildah commit "${container}" "${repobase}/${reponame}"
 
 # Append the image URL to the images array
 images+=("${repobase}/${reponame}")
+
+# Unbound recursive resolver, run in the pihole pod on 127.0.0.1:5335
+echo "Building the pihole-unbound image..."
+container=$(buildah from "docker.io/library/alpine:${alpine_version}")
+# The ~ pin accepts any Alpine -rN revision, old revisions are dropped from the mirrors
+buildah run "${container}" sh -c "apk add --no-cache unbound~${unbound_version} drill"
+buildah add "${container}" unbound/unbound.conf /etc/unbound/unbound.conf
+buildah add --chmod 0755 "${container}" unbound/entrypoint.sh /usr/local/bin/entrypoint.sh
+buildah config --entrypoint='["/usr/local/bin/entrypoint.sh"]' --cmd='[]' "${container}"
+buildah commit "${container}" "${repobase}/pihole-unbound"
+images+=("${repobase}/pihole-unbound")
 
 #
 # NOTICE:
