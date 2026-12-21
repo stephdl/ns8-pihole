@@ -124,6 +124,56 @@
               :showCloseButton="false"
               lowContrast
             />
+            <!-- a validation error focuses this ref, and NsToggle has no focus() -->
+            <div ref="dot_enabled" tabindex="-1">
+              <NsToggle
+                value="dnsOverTls"
+                :label="$t('settings.dns_over_tls')"
+                v-model="isDotEnabled"
+                :disabled="
+                  loading.getConfiguration ||
+                  loading.configureModule ||
+                  (dns_ports_bound && !pihole_is_configured) ||
+                  (dot_port_bound && !isDotEnabled)
+                "
+                class="mg-bottom"
+              >
+                <template slot="tooltip">{{
+                  $t("settings.dns_over_tls_helper")
+                }}</template>
+                <template slot="text-left">{{
+                  $t("settings.disabled")
+                }}</template>
+                <template slot="text-right">{{
+                  $t("settings.enabled")
+                }}</template>
+              </NsToggle>
+              <NsInlineNotification
+                v-if="dot_port_bound && !isDotEnabled"
+                kind="warning"
+                :title="$t('settings.dot_port_bound')"
+                :description="$t('settings.dot_port_bound_description')"
+                :showCloseButton="false"
+              />
+              <NsInlineNotification
+                v-if="isDotEnabled && !isLetsEncryptEnabled"
+                kind="warning"
+                :title="$t('settings.dns_over_tls_lets_encrypt_title')"
+                :description="
+                  $t('settings.dns_over_tls_lets_encrypt_description')
+                "
+                :showCloseButton="false"
+                lowContrast
+              />
+              <NsInlineNotification
+                v-if="error.dot_enabled"
+                kind="error"
+                :title="$t('settings.dns_over_tls')"
+                :description="error.dot_enabled"
+                :showCloseButton="false"
+                lowContrast
+              />
+            </div>
             <NsToggle
               v-if="pihole_is_configured"
               key="changeWebpassword"
@@ -238,9 +288,11 @@ export default {
       focusPasswordField: { element: "" },
       pihole_is_configured: false,
       dns_ports_bound: false,
+      dot_port_bound: false,
       isLetsEncryptEnabled: false,
       isHttpToHttpsEnabled: true,
       isRecursiveResolutionEnabled: false,
+      isDotEnabled: false,
       loading: {
         getConfiguration: false,
         configureModule: false,
@@ -253,6 +305,7 @@ export default {
         http2https: "",
         webpassword: "",
         webpassword_confirm: "",
+        dot_enabled: "",
       },
     };
   },
@@ -338,8 +391,10 @@ export default {
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isHttpToHttpsEnabled = config.http2https;
       this.isRecursiveResolutionEnabled = config.recursive_resolution;
+      this.isDotEnabled = config.dot_enabled;
       this.pihole_is_configured = config.pihole_is_configured;
       this.dns_ports_bound = config.dns_ports_bound;
+      this.dot_port_bound = config.dot_port_bound;
       // The password is never read back
       this.webpassword = "";
       this.isChangePassword = false;
@@ -435,6 +490,7 @@ export default {
             lets_encrypt: this.isLetsEncryptEnabled,
             http2https: this.isHttpToHttpsEnabled,
             recursive_resolution: this.isRecursiveResolutionEnabled,
+            dot_enabled: this.isDotEnabled,
             ...(this.isPasswordActive && { webpassword: this.webpassword }),
           },
           extra: {

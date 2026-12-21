@@ -74,7 +74,15 @@
     "recursive_resolution": "Rekursive Auflösung",
     "recursive_resolution_helper": "Pi-hole löst Namen selbst mit Unbound auf, ohne öffentlichen Resolver. Das DNSSEC von Pi-hole ist ausgeschaltet, da Unbound die Antworten validiert. Wenn deaktiviert, bleiben die in der Pi-hole-Weboberfläche eingestellten Upstream-Server erhalten.",
     "recursive_resolution_overwrite_title": "Upstream-DNS-Server werden überschrieben",
-    "recursive_resolution_overwrite_description": "Solange die rekursive Auflösung aktiviert ist, setzt jedes Speichern Unbound als einzigen Upstream von Pi-hole. Ein in der Pi-hole-Weboberfläche bearbeiteter Upstream-DNS-Server wird überschrieben."
+    "recursive_resolution_overwrite_description": "Solange die rekursive Auflösung aktiviert ist, setzt jedes Speichern Unbound als einzigen Upstream von Pi-hole. Ein in der Pi-hole-Weboberfläche bearbeiteter Upstream-DNS-Server wird überschrieben.",
+    "dns_over_tls": "DNS über TLS",
+    "dns_over_tls_helper": "Pi-hole beantwortet verschlüsselte DNS-Anfragen auf TCP-Port 853. Geräte verbinden sich mit dem obigen Hostnamen, und Pi-hole liefert das Zertifikat dieses Hostnamens aus. Jede DNS-über-TLS-Anfrage zeigt 127.0.0.1 als Client im Pi-hole-Abfrageprotokoll, daher gelten Gruppen pro Client nicht für diese Anfragen. Alle DNS-über-TLS-Anfragen teilen sich ein Pi-hole-Ratenlimit (standardmäßig 1000 Anfragen pro 60 Sekunden). Sie können es in der Pi-hole-Weboberfläche erhöhen.",
+    "dns_over_tls_lets_encrypt_title": "Let's-Encrypt-Zertifikat erforderlich",
+    "dns_over_tls_lets_encrypt_description": "DNS über TLS benötigt ein vertrauenswürdiges Zertifikat. Aktivieren Sie die Anforderung des LE-Zertifikats, um diese Konfiguration zu speichern.",
+    "dot_requires_lets_encrypt": "DNS über TLS erfordert ein Let's-Encrypt-Zertifikat",
+    "dot_port_bound": "Port 853 wird bereits verwendet",
+    "dot_port_bound_description": "Ein anderer Prozess auf diesem Knoten verwendet Port 853, daher kann DNS über TLS nicht aktiviert werden.",
+    "dot_port_in_use": "Port 853 wird auf diesem Knoten bereits verwendet"
   },
   "about": {
     "title": "Über"

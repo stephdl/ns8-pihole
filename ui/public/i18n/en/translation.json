@@ -74,7 +74,15 @@
     "recursive_resolution": "Recursive resolution",
     "recursive_resolution_helper": "Pi-hole resolves names itself with Unbound, without a public resolver. Pi-hole DNSSEC is turned off because Unbound validates the answers. When disabled, the upstream servers set in the Pi-hole web admin are kept.",
     "recursive_resolution_overwrite_title": "Upstream DNS servers are overwritten",
-    "recursive_resolution_overwrite_description": "While recursive resolution is enabled, each save sets Unbound as the only Pi-hole upstream. An upstream DNS server edited in the Pi-hole web admin is overwritten."
+    "recursive_resolution_overwrite_description": "While recursive resolution is enabled, each save sets Unbound as the only Pi-hole upstream. An upstream DNS server edited in the Pi-hole web admin is overwritten.",
+    "dns_over_tls": "DNS over TLS",
+    "dns_over_tls_helper": "Pi-hole answers encrypted DNS queries on TCP port 853. Devices connect with the host name above, and Pi-hole serves the certificate of that host name. Every DNS over TLS query shows 127.0.0.1 as the client in the Pi-hole query log, so per-client groups do not apply to these queries. All DNS over TLS queries share one Pi-hole rate limit (1000 queries per 60 seconds by default). You can raise it in the Pi-hole web admin.",
+    "dns_over_tls_lets_encrypt_title": "Let's Encrypt certificate required",
+    "dns_over_tls_lets_encrypt_description": "DNS over TLS needs a trusted certificate. Enable Request LE Certificate to save this configuration.",
+    "dot_requires_lets_encrypt": "DNS over TLS requires a Let's Encrypt certificate",
+    "dot_port_bound": "Port 853 is already in use",
+    "dot_port_bound_description": "Another process on this node uses port 853, so DNS over TLS cannot be enabled.",
+    "dot_port_in_use": "Port 853 is already used on this node"
   },
   "about": {
     "title": "About"

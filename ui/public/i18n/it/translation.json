@@ -74,7 +74,15 @@
     "recursive_resolution": "Risoluzione ricorsiva",
     "recursive_resolution_helper": "Pi-hole risolve i nomi da solo con Unbound, senza un resolver pubblico. Il DNSSEC di Pi-hole è disattivato perché Unbound convalida le risposte. Se disabilitata, i server upstream impostati nell'amministrazione web di Pi-hole vengono mantenuti.",
     "recursive_resolution_overwrite_title": "I server DNS upstream vengono sovrascritti",
-    "recursive_resolution_overwrite_description": "Finché la risoluzione ricorsiva è abilitata, ogni salvataggio imposta Unbound come unico upstream di Pi-hole. Un server DNS upstream modificato nell'amministrazione web di Pi-hole viene sovrascritto."
+    "recursive_resolution_overwrite_description": "Finché la risoluzione ricorsiva è abilitata, ogni salvataggio imposta Unbound come unico upstream di Pi-hole. Un server DNS upstream modificato nell'amministrazione web di Pi-hole viene sovrascritto.",
+    "dns_over_tls": "DNS su TLS",
+    "dns_over_tls_helper": "Pi-hole risponde alle query DNS cifrate sulla porta TCP 853. I dispositivi si collegano con il nome host indicato sopra, e Pi-hole presenta il certificato di quel nome host. Ogni query DNS su TLS mostra 127.0.0.1 come client nel registro delle query di Pi-hole, quindi i gruppi per client non si applicano a queste query. Tutte le query DNS su TLS condividono un unico limite di frequenza di Pi-hole (1000 query ogni 60 secondi per impostazione predefinita). Puoi aumentarlo nell'amministrazione web di Pi-hole.",
+    "dns_over_tls_lets_encrypt_title": "Certificato Let's Encrypt richiesto",
+    "dns_over_tls_lets_encrypt_description": "Il DNS su TLS richiede un certificato attendibile. Abilita la richiesta del certificato LE per salvare questa configurazione.",
+    "dot_requires_lets_encrypt": "Il DNS su TLS richiede un certificato Let's Encrypt",
+    "dot_port_bound": "La porta 853 è già in uso",
+    "dot_port_bound_description": "Un altro processo su questo nodo usa la porta 853, quindi il DNS su TLS non può essere abilitato.",
+    "dot_port_in_use": "La porta 853 è già in uso su questo nodo"
   },
   "about": {
     "title": "Informazioni"
