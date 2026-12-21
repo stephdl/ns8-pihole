@@ -66,8 +66,8 @@ only to Unbound. There is no fallback to a public resolver. If Unbound cannot re
 get no answer.
 
 With the option off, Pi-hole uses the upstream servers set in the web admin,
-**Settings > DNS**. The module does not touch them. It does not turn the Pi-hole DNSSEC check
-back on either, see below.
+**Settings > DNS**. The switch from on to off resets them and turns the Pi-hole DNSSEC check on,
+see below. A later save with the option off does not touch them.
 
 A new install has the option on. An install updated from a version without the option has it off,
 so it keeps its upstream servers.
@@ -93,20 +93,26 @@ Saving restarts Pi-hole and Unbound. DNS answers stop for a few seconds.
 flowchart TD
     S["Save the Settings page"] --> Q{"Recursive resolution?"}
     Q -- "on" --> W["upstream set to 127.0.0.1#35;5335<br/>Pi-hole DNSSEC check off"]
-    Q -- "off" --> K["upstream servers left<br/>as set in the web admin"]
+    Q -- "off, was on" --> B["upstream reset to 8.8.8.8, 8.8.4.4<br/>Pi-hole DNSSEC check on"]
+    Q -- "off, was off" --> K["upstream servers and DNSSEC<br/>left as set in the web admin"]
     W --> E["an upstream changed in the web admin<br/>is replaced at the next save"]
 ```
 
 **Each save with the option on replaces the upstream servers.** If you set your own servers in the
 web admin while the option is on, the next save of the Settings page puts Unbound back. To keep
-your own servers, turn the option off first.
+your own servers, turn the option off, then set them in the web admin.
 
 When it turns the option on, the module turns off the DNSSEC check of Pi-hole. Unbound does it,
 and a second check would only cost time.
 
-**Turning the option off does not turn the Pi-hole DNSSEC check back on.** Pi-hole then asks your
-upstream servers with no DNSSEC check of its own. If you want it, turn on **Use DNSSEC** in the web
-admin, **Settings > DNS**.
+When it switches the option from on to off, the module turns the Pi-hole DNSSEC check back on,
+because Unbound no longer does it for Pi-hole. It also resets the upstream servers to the Pi-hole
+default, `8.8.8.8` and `8.8.4.4`. Unbound keeps running, so an upstream left at `127.0.0.1#5335`
+would keep Pi-hole on Unbound.
+
+**Turning the option off replaces your upstream servers with the Pi-hole default.** Set your own
+servers in the web admin, **Settings > DNS**, after the save. A save with the option already off
+changes nothing.
 
 ### What the node needs
 
@@ -299,24 +305,39 @@ flowchart TD
     C["create-module/20recursive_resolution"] -- "True" --> ENV[("RECURSIVE_RESOLUTION")]
     UPD["update-module.d/10recursive_resolution<br/>only when missing"] -- "False" --> ENV
     CFG["configure-module/10configure_environment_vars<br/>only when recursive_resolution is sent"] -- "True or False" --> ENV
+    R85 -- "applied value, at its end" --> PREV[("RECURSIVE_RESOLUTION_PREVIOUS")]
     RST["restore-module/06copyenv"] -- "saved value, else False" --> ENV
     CL["clone-module/50Traefik"] -- "value of the source" --> CFG
     ENV --> R85["configure-module/85recursive_resolution"]
+    PREV --> R85
+    CFG -- "only when missing" --> PREV
     ENV --> GC["get-configuration"]
 ```
 
-`configure-module/85recursive_resolution` runs after the restart of the pod. When the value is not
+`RECURSIVE_RESOLUTION_PREVIOUS` is the last value step 85 applied with success. Step 85 writes it
+at its end, on every branch. A failed run leaves it alone, so the next save retries the switch.
+`configure-module/10configure_environment_vars` creates it from `RECURSIVE_RESOLUTION` when it is
+missing. A restore, a clone, an old install and a save without the field give equal values, so
+none of them is a switch.
+
+`configure-module/85recursive_resolution` runs after the restart of the pod. When neither value is
 `True`, it exits and changes nothing. Otherwise:
 
 ```mermaid
 flowchart TD
-    A["RECURSIVE_RESOLUTION is True"] --> W{"dig @127.0.0.1 pi.hole<br/>answers within 120 s?"}
+    A["RECURSIVE_RESOLUTION or<br/>RECURSIVE_RESOLUTION_PREVIOUS is True"] --> W{"dig @127.0.0.1 pi.hole<br/>answers within 120 s?"}
     W -- "no" --> F1["step fails"]
-    W -- "yes" --> S["pihole-FTL --config dns.upstreams<br/>pihole-FTL --config dns.dnssec false"]
-    S --> R{"read back:<br/>[ 127.0.0.1#35;5335 ] and false?"}
+    W -- "yes" --> N{"RECURSIVE_RESOLUTION<br/>is True?"}
+    N -- "yes" --> S["dns.upstreams 127.0.0.1#35;5335<br/>dns.dnssec false"]
+    N -- "no, switch on to off" --> S2["dns.upstreams 8.8.8.8, 8.8.4.4<br/>dns.dnssec true"]
+    S --> R{"read back<br/>as written?"}
+    S2 --> R
     R -- "no" --> F2["step fails"]
     R -- "yes" --> OK["done"]
 ```
+
+The default list is the one `start.sh` of the Pi-hole image writes when `dns.upstreams` is empty.
+`pihole-FTL` has no command to reset a key, so the step writes the list itself.
 
 The step waits for a DNS answer, not for the process. The `start.sh` of the Pi-hole image writes
 its own defaults with short `pihole-FTL` calls before it starts the daemon. When `dns.upstreams`
@@ -336,5 +357,6 @@ step.
 - an updated install has the option off and keeps its upstream,
 - DNS answers again within 120 seconds after a start without Internet, with outbound DNS and
   HTTPS blocked,
-- turning the option off keeps an upstream set by hand,
+- turning the option off turns `dns.dnssec` on and resets the upstream to `[ 8.8.8.8, 8.8.4.4 ]`,
+- saving again with the option off keeps `dns.dnssec` and an upstream set by hand,
 - the `unbound` volume is not in the backup.

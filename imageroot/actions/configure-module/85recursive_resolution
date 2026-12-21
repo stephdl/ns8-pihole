@@ -10,39 +10,61 @@ set -e
 # Redirect any output to the journal (stderr)
 exec 1>&2
 
-# When off, the upstream servers set in the Pi-hole web admin are left alone
-if [[ "${RECURSIVE_RESOLUTION}" != "True" ]]; then
+# Remember the applied value, so a failed run is retried at the next save.
+mark_applied() {
+    python3 -c 'import agent, sys; agent.set_env("RECURSIVE_RESOLUTION_PREVIOUS", sys.argv[1])' "${RECURSIVE_RESOLUTION}"
+}
+
+# When off, the upstreams and the DNSSEC choice set in the Pi-hole web admin are left alone,
+# except on the switch from on to off.
+if [[ "${RECURSIVE_RESOLUTION}" != "True" && "${RECURSIVE_RESOLUTION_PREVIOUS}" != "True" ]]; then
+    mark_applied
     exit 0
 fi
 
 # Wait for the FTL daemon to answer DNS. start.sh writes its own defaults, the upstream
 # included, with short pihole-FTL calls before it starts the daemon, so pidof is not enough.
-ftl_ready=0
-deadline=$((SECONDS + 120))
-while (( SECONDS < deadline )); do
-    if podman exec pihole-app dig +time=1 +tries=1 @127.0.0.1 pi.hole >/dev/null 2>&1; then
-        ftl_ready=1
-        break
-    fi
-    sleep 1
-done
-if [[ "${ftl_ready}" -ne 1 ]]; then
+wait_ftl() {
+    local deadline=$((SECONDS + 120))
+    while (( SECONDS < deadline )); do
+        if podman exec pihole-app dig +time=1 +tries=1 @127.0.0.1 pi.hole >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 1
+    done
     echo "Recursive resolution not applied: pihole-FTL did not answer DNS within 120 seconds"
     exit 1
-fi
+}
 
 ftl_config() {
     podman exec --user pihole pihole-app pihole-FTL --config "$@"
 }
 
-# Set with pihole-FTL, not FTLCONF_ variables, so the field stays editable in the web admin.
-# Unbound validates DNSSEC, so a second validation in Pi-hole is not needed.
-ftl_config dns.upstreams '["127.0.0.1#5335"]'
-ftl_config dns.dnssec false
+wait_ftl
 
-upstreams=$(ftl_config dns.upstreams)
-dnssec=$(ftl_config dns.dnssec)
-if [[ "${upstreams}" != '[ 127.0.0.1#5335 ]' || "${dnssec}" != "false" ]]; then
-    echo "Recursive resolution not applied: dns.upstreams=${upstreams} dns.dnssec=${dnssec}"
-    exit 1
+if [[ "${RECURSIVE_RESOLUTION}" == "True" ]]; then
+    # Set with pihole-FTL, not FTLCONF_ variables, so the field stays editable in the web admin.
+    # Unbound validates DNSSEC, so a second validation in Pi-hole is not needed.
+    ftl_config dns.upstreams '["127.0.0.1#5335"]'
+    ftl_config dns.dnssec false
+
+    upstreams=$(ftl_config dns.upstreams)
+    dnssec=$(ftl_config dns.dnssec)
+    if [[ "${upstreams}" != '[ 127.0.0.1#5335 ]' || "${dnssec}" != "false" ]]; then
+        echo "Recursive resolution not applied: dns.upstreams=${upstreams} dns.dnssec=${dnssec}"
+        exit 1
+    fi
+    mark_applied
+else
+    # Same list as start.sh (bash_functions.sh, ftl_config), pihole-FTL has no reset command.
+    ftl_config dns.upstreams '["8.8.8.8", "8.8.4.4"]'
+    ftl_config dns.dnssec true
+
+    upstreams=$(ftl_config dns.upstreams)
+    dnssec=$(ftl_config dns.dnssec)
+    if [[ "${upstreams}" != '[ 8.8.8.8, 8.8.4.4 ]' || "${dnssec}" != "true" ]]; then
+        echo "Recursive resolution not restored: dns.upstreams=${upstreams} dns.dnssec=${dnssec}"
+        exit 1
+    fi
+    mark_applied
 fi

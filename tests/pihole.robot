@@ -15,6 +15,7 @@ ${SCENARIO}         install
 ${DNS_QUERY}        q=b"\\x12\\x34\\x01\\x00\\x00\\x01"+b"\\x00"*6+b"\\x0anethserver\\x03org\\x00\\x00\\x01\\x00\\x01"
 ${UNBOUND_UPSTREAM}    [ 127.0.0.1#5335 ]
 ${CUSTOM_UPSTREAM}     [ 9.9.9.9 ]
+${DEFAULT_UPSTREAM}    [ 8.8.8.8, 8.8.4.4 ]
 
 *** Test Cases ***
 Check if pihole is installed correctly
@@ -166,11 +167,22 @@ Check if the DNS server recovers after an offline start
     Wait Until Keyword Succeeds    120s    5s    DNS server answers    udp
     [Teardown]    Execute Command    nft delete table inet robot_offline
 
-Check if disabling recursive resolution keeps the upstream
+Check if disabling recursive resolution restores the Pi-hole defaults
     Set Pi-hole setting    dns.upstreams    '["9.9.9.9"]'
     Configure recursive resolution    false
     ${enabled} =    Recursive resolution setting
     Should Be Equal    ${enabled}    ${FALSE}
+    ${dnssec} =    Pi-hole setting    dns.dnssec
+    Should Be Equal    ${dnssec}    true
+    ${upstreams} =    Pi-hole setting    dns.upstreams
+    Should Be Equal    ${upstreams}    ${DEFAULT_UPSTREAM}
+
+Check if saving with the option off keeps the Pi-hole settings
+    Set Pi-hole setting    dns.dnssec    false
+    Set Pi-hole setting    dns.upstreams    '["9.9.9.9"]'
+    Configure recursive resolution    false
+    ${dnssec} =    Pi-hole setting    dns.dnssec
+    Should Be Equal    ${dnssec}    false
     ${upstreams} =    Pi-hole setting    dns.upstreams
     Should Be Equal    ${upstreams}    ${CUSTOM_UPSTREAM}
 
