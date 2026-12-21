@@ -19,11 +19,13 @@ EnvironmentFile=-%S/state/environment
 Restart=always
 TimeoutStopSec=70
 ExecStartPre=/bin/rm -f %t/pihole.pid %t/pihole.pod-id
+# DOT_PUBLISH stays unquoted: when it is empty, systemd drops it and 853 is not published
 ExecStartPre=/usr/bin/podman pod create --infra-conmon-pidfile %t/pihole.pid \
     --pod-id-file %t/pihole.pod-id \
     --name pihole \
     --publish 127.0.0.1:${TCP_PORT}:80 \
     -p 53:53/udp -p 53:53/tcp \
+    $DOT_PUBLISH \
     --replace
 ExecStart=/usr/bin/podman pod start --pod-id-file %t/pihole.pod-id
 ExecStop=/usr/bin/podman pod stop --ignore --pod-id-file %t/pihole.pod-id -t 10

@@ -26,6 +26,9 @@ alpine_version=3.25.1
 # Bump the alpine_3_25 repository by hand when alpine_version moves to a new branch
 # renovate: datasource=repology packageName=alpine_3_25/unbound
 unbound_version=1.26.3
+# Bump the alpine_3_25 repository by hand when alpine_version moves to a new branch
+# renovate: datasource=repology packageName=alpine_3_25/stunnel
+stunnel_version=5.82
 
 # Create a new empty container image
 container=$(buildah from scratch)
@@ -59,11 +62,11 @@ buildah add "${container}" imageroot /imageroot
 buildah add "${container}" ui/dist /ui
 
 buildah config --entrypoint=/ \
-    --label="org.nethserver.authorizations=traefik@node:routeadm node:fwadm" \
+    --label="org.nethserver.authorizations=traefik@node:fulladm node:fwadm" \
     --label="org.nethserver.max-per-node=1" \
     --label="org.nethserver.tcp-ports-demand=1" \
     --label="org.nethserver.rootfull=0" \
-    --label="org.nethserver.images=docker.io/pihole/pihole:${pihole_version} ${repobase}/pihole-unbound:${IMAGETAG:-latest}" \
+    --label="org.nethserver.images=docker.io/pihole/pihole:${pihole_version} ${repobase}/pihole-unbound:${IMAGETAG:-latest} ${repobase}/pihole-dot:${IMAGETAG:-latest}" \
     --label="org.nethserver.min-core=3.20.1" \
     "${container}"
 # Commit the image
@@ -82,6 +85,15 @@ buildah add --chmod 0755 "${container}" unbound/entrypoint.sh /usr/local/bin/ent
 buildah config --entrypoint='["/usr/local/bin/entrypoint.sh"]' --cmd='[]' "${container}"
 buildah commit "${container}" "${repobase}/pihole-unbound"
 images+=("${repobase}/pihole-unbound")
+
+# stunnel, run in the pihole pod, terminates DNS over TLS on 853 and forwards to Pi-hole on 127.0.0.1:53
+echo "Building the pihole-dot image..."
+container=$(buildah from "docker.io/library/alpine:${alpine_version}")
+buildah run "${container}" sh -c "apk add --no-cache stunnel~${stunnel_version}"
+buildah add "${container}" stunnel/stunnel.conf /etc/stunnel/stunnel.conf
+buildah config --entrypoint='["stunnel", "/etc/stunnel/stunnel.conf"]' --cmd='[]' "${container}"
+buildah commit "${container}" "${repobase}/pihole-dot"
+images+=("${repobase}/pihole-dot")
 
 #
 # NOTICE:

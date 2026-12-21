@@ -13,6 +13,8 @@ import os
 import sys
 import json
 import agent
+import agent.tasks
+import errno
 import socket
 import subprocess
 
@@ -24,6 +26,7 @@ config["host"] = os.getenv("TRAEFIK_HOST","")
 config["http2https"] = os.getenv("TRAEFIK_HTTP2HTTPS") == "True"
 config["lets_encrypt"] = os.getenv("TRAEFIK_LETS_ENCRYPT") == "True"
 config["recursive_resolution"] = os.getenv("RECURSIVE_RESOLUTION") == "True"
+config["dot_enabled"] = os.getenv("DOT_ENABLED") == "True"
 
 def is_port_bound(port, protocol, ip='127.0.0.1'):
     """Check if a port is already bound for a given protocol (TCP/UDP) on a specific IP address."""
@@ -43,6 +46,44 @@ def are_ports_53_bound(ip='127.0.0.1'):
 config['pihole_is_configured'] = True if os.path.exists("password.env") else False
 
 config["dns_ports_bound"] = are_ports_53_bound()
+
+def is_dot_port_bound():
+    """True only when another process holds 0.0.0.0:853. Any other bind error is not reported."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    # Ignore sockets left in TIME_WAIT, only a listener must count
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        s.bind(('0.0.0.0', 853))
+        return False
+    except OSError as ex:
+        return ex.errno == errno.EADDRINUSE
+    finally:
+        s.close()
+
+# Always false when DoT is on, our own pod holds 853 then
+config["dot_port_bound"] = os.getenv("DOT_ENABLED") != "True" and is_dot_port_bound()
+
+def custom_certificate_covers(host):
+    """True when a certificate uploaded to Traefik covers host, by exact name or by the wildcard of its parent domain."""
+    if not host:
+        return False
+    wanted = {host.lower()}
+    if "." in host:
+        wanted.add("*." + host.split(".", 1)[1].lower())
+    try:
+        response = agent.tasks.run(agent_id=agent.resolve_agent_id('traefik@node'), action='list-certificates')
+        if response['exit_code'] != 0:
+            raise RuntimeError(f"exit code {response['exit_code']}")
+        certificates = response['output']['certificates']
+    except Exception as ex:
+        print(agent.SD_ERR + f"list-certificates failed, no uploaded certificate assumed: {ex}", file=sys.stderr)
+        return False
+    for cert in certificates:
+        if cert.get('type') == 'custom' and wanted.intersection(name.lower() for name in cert.get('names', [])):
+            return True
+    return False
+
+config["custom_certificate"] = custom_certificate_covers(os.getenv("TRAEFIK_HOST", ""))
 
 # Dump the configuration to stdout
 json.dump(config, fp=sys.stdout)

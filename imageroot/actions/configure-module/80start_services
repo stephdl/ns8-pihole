@@ -14,4 +14,9 @@ exec 1>&2
 touch smarthost.env
 
 systemctl --user enable pihole.service
-systemctl --user restart pihole.service pihole-unbound.service pihole-app.service
+services=(pihole.service pihole-unbound.service pihole-app.service)
+# A restart starts the unit, so pihole-dot is restarted only when DoT is on
+if [[ "${DOT_ENABLED}" == "True" ]]; then
+    services+=(pihole-dot.service)
+fi
+systemctl --user restart "${services[@]}"

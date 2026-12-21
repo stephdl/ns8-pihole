@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import agent
+import json
+import sys
+import os
+
+event = json.load(sys.stdin)
+myname = os.getenv("TRAEFIK_HOST", "")
+
+if os.getenv("DOT_ENABLED") != "True" or not myname:
+    sys.exit(0)
+
+if not agent.certificate_event_matches(event, myname):
+    sys.exit(0) # ignore event if not relevant
+
+get_proc = agent.run_helper(
+    'get-certificate',
+    '--cert-file=tls-certs/server.pem',
+    '--key-file=tls-certs/server.key',
+    myname,
+)
+
+# Exit code 3 means the certificate did not change.
+# Restart, not reload: it also starts a unit skipped for a missing certificate.
+if get_proc.returncode == 0:
+    agent.run_helper('systemctl', '--user', 'restart', 'pihole-dot.service')

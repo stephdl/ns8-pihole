@@ -16,6 +16,7 @@ ${DNS_QUERY}        q=b"\\x12\\x34\\x01\\x00\\x00\\x01"+b"\\x00"*6+b"\\x0anethse
 ${UNBOUND_UPSTREAM}    [ 127.0.0.1#5335 ]
 ${CUSTOM_UPSTREAM}     [ 9.9.9.9 ]
 ${DEFAULT_UPSTREAM}    [ 8.8.8.8, 8.8.4.4 ]
+${DOT_DENIED}          dot-denied.ns8-ci.test
 
 *** Test Cases ***
 Check if pihole is installed correctly
@@ -212,6 +213,147 @@ Check if a configuration without the password keeps the current one
     Should Be Equal As Integers    ${rc}  0
     Should Contain    ${output}    WEBPASSWORD=${TEST_PASSWORD}
 
+Check if DNS over TLS is off by default
+    # Runs after the update case too, so it covers both scenarios
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dot_enabled]    ${FALSE}
+    Should Be Equal    ${config}[dot_port_bound]    ${FALSE}
+    Port 853 is closed
+    ${health} =    Read get-health
+    Should Be Equal    ${health}[pihole_dot]    ${None}
+
+Check if DNS over TLS is refused while 853 is busy
+    # Root may bind 853. The redirects let the SSH command return at once.
+    ${pid} =    Execute Command
+    ...    nohup python3 -c 'import socket,time; s=socket.socket(); s.bind(("0.0.0.0",853)); s.listen(); time.sleep(600)' >/dev/null 2>&1 & echo $!
+    Wait Until Keyword Succeeds    30s    2s    Port 853 is listening
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dot_port_bound]    ${TRUE}
+    ${output}  ${rc} =    Configure module    "lets_encrypt":true,"dot_enabled":true
+    Should Not Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    dot_port_in_use
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dot_enabled]    ${FALSE}
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    udp
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    tcp
+    [Teardown]    Stop the 853 listener    ${pid}
+
+Check if DNS over TLS needs a trusted certificate
+    # No certificate is uploaded for the test host yet
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[custom_certificate]    ${FALSE}
+    ${output}  ${rc} =    Configure module    "lets_encrypt":false,"dot_enabled":true
+    Should Not Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    dot_requires_certificate
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dot_enabled]    ${FALSE}
+
+Check if DNS over TLS can be enabled
+    # The route has no lets_encrypt_check: on CI Traefik keeps its default certificate
+    ${output}  ${rc} =    Configure module    "lets_encrypt":true,"dot_enabled":true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dot_enabled]    ${TRUE}
+    ${ports} =    Pod port bindings
+    Should Contain    ${ports}    853/tcp
+    ${ports} =    Firewall service ports
+    Should Be Equal    ${ports}    ${{ ['53/tcp', '53/udp', '853/tcp'] }}
+    Wait Until Keyword Succeeds    60s    5s    DoT container is active
+    Wait Until Keyword Succeeds    60s    5s    DoT is running in get-health
+
+Check if omitting dot_enabled keeps it
+    ${output}  ${rc} =    Configure module    "lets_encrypt":true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dot_enabled]    ${TRUE}
+    Wait Until Keyword Succeeds    60s    5s    DoT container is active
+
+Check if a query over DNS over TLS gets an answer
+    Wait Until Keyword Succeeds    60s    5s    DoT server answers    nethserver.org
+
+Check if a denied domain is blocked over DNS over TLS
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-app pihole deny ${DOT_DENIED}
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    60s    5s    DoT answer is    ${DOT_DENIED}    0.0.0.0
+    [Teardown]    Execute Command    runagent -m ${module_id} podman exec pihole-app pihole deny remove ${DOT_DENIED}
+
+Check if 853 serves the Traefik certificate
+    ${output}  ${rc} =    Execute Command
+    ...    redis-cli SMEMBERS cluster/authorizations/module/${module_id}
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Contain    ${output.split()}    traefik@node:fulladm
+    # A temp path keeps the files that pihole-dot reads untouched
+    ${expected}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} bash -c 'd=$(mktemp -d) && get-certificate --cert-file=$d/server.pem --key-file=$d/server.key ${TEST_HOST} >&2; openssl x509 -in $d/server.pem -noout -fingerprint -sha256; rc=$?; rm -rf $d; exit $rc'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Not Be Empty    ${expected}
+    Wait Until Keyword Succeeds    60s    5s    DoT certificate fingerprint is    ${expected}
+
+Check if the TLS key is private and not backed up
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} stat -c %a tls-certs/server.key
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Be Equal    ${output.strip()}    600
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} bash -c 'cat $AGENT_INSTALL_DIR/etc/state-include.conf'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Not Contain    ${output}    tls-certs
+
+Check if the certificate follows a certificate-changed event
+    ${traefik} =    Default Traefik
+    ${cert_dir} =    Execute Command    mktemp -d
+    ${expected} =    Upload a certificate for the test host    ${traefik}    ${cert_dir}
+    Wait Until Keyword Succeeds    120s    5s    DoT certificate fingerprint is    ${expected}
+    [Teardown]    Remove the uploaded certificate    ${traefik}    ${cert_dir}
+
+Check if pihole-dot does not loop without a certificate
+    # A file named tls-certs makes get-certificate.service fail to write the
+    # certificate, so the unit start hits its missing file conditions
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} bash -c 'mv tls-certs tls-certs.robot && touch tls-certs && systemctl --user restart pihole-dot.service' 2>&1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Sleep    15s
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user show -p ActiveState -p NRestarts pihole-dot.service
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    ActiveState=inactive
+    Should Contain    ${output}    NRestarts=0
+    [Teardown]    Restore the TLS certificate directory
+
+Check if DNS over TLS can be disabled
+    ${output}  ${rc} =    Configure module    "lets_encrypt":true,"dot_enabled":false
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dot_enabled]    ${FALSE}
+    Port 853 is closed
+    Wait Until Keyword Succeeds    60s    5s    DNS server answers    udp
+    Wait Until Keyword Succeeds    60s    5s    DNS server answers    tcp
+    # The following cases expect the configuration of the earlier ones
+    ${output}  ${rc} =    Configure module    "lets_encrypt":false
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Wait Until Keyword Succeeds    60s    5s    DNS server answers    udp
+
+Check if an uploaded certificate allows DNS over TLS without Let's Encrypt
+    ${traefik} =    Default Traefik
+    ${cert_dir} =    Execute Command    mktemp -d
+    ${expected} =    Upload a certificate for the test host    ${traefik}    ${cert_dir}
+    Wait Until Keyword Succeeds    60s    5s    Custom certificate is reported
+    ${output}  ${rc} =    Configure module    "lets_encrypt":false,"dot_enabled":true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dot_enabled]    ${TRUE}
+    Wait Until Keyword Succeeds    60s    5s    DoT container is active
+    Wait Until Keyword Succeeds    120s    5s    DoT certificate fingerprint is    ${expected}
+    [Teardown]    Turn off DoT and remove the certificate    ${traefik}    ${cert_dir}
+
 Take screenshots of the module pages
     [Documentation]    Capture what cluster-admin shows, for the software center
     ...                entry. Tagged ui: the shared runner skips it unless
@@ -348,3 +490,156 @@ Configure recursive resolution
     ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","http2https":false,"lets_encrypt":false,"recursive_resolution":${value}}'
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
+
+Read configuration
+    ${output}  ${rc} =    Execute Command    api-cli run module/${module_id}/get-configuration --data '{}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${config} =    Evaluate    json.loads($output)    modules=json
+    RETURN    ${config}
+
+Configure module
+    [Arguments]    ${fields}
+    # Validation errors may come on either stream
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","http2https":false,${fields}}'
+    ...    return_rc=True  return_stderr=True
+    RETURN    ${output}${error}    ${rc}
+
+Pod port bindings
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman pod inspect pihole
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${pod} =    Evaluate    json.loads($output)    modules=json
+    # podman 4 returns an object, podman 5 a list of one
+    ${pod} =    Evaluate    $pod[0] if isinstance($pod, list) else $pod
+    ${ports} =    Evaluate    sorted($pod['InfraConfig']['PortBindings'])
+    RETURN    ${ports}
+
+Firewall service ports
+    ${output}  ${rc} =    Execute Command    firewall-cmd --info-service=${module_id}
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${ports} =    Evaluate    sorted(next(l.split()[1:] for l in $output.splitlines() if l.strip().startswith('ports:')))
+    RETURN    ${ports}
+
+Port 853 is closed
+    ${output} =    Execute Command    ss -Hltn 'sport = :853'
+    Should Be Empty    ${output}
+    ${output}  ${rc} =    Execute Command
+    ...    python3 -c 'import socket; socket.create_connection(("127.0.0.1",853),5)' 2>&1
+    ...    return_rc=True
+    Should Not Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    ConnectionRefusedError
+    ${ports} =    Pod port bindings
+    Should Not Contain    ${ports}    853/tcp
+    ${ports} =    Firewall service ports
+    Should Be Equal    ${ports}    ${{ ['53/tcp', '53/udp'] }}
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user is-active pihole-dot.service
+    ...    return_rc=True  return_stdout=False
+    Should Not Be Equal As Integers    ${rc}  0
+
+DoT container is active
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user is-active pihole-dot.service
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+DoT answer
+    [Arguments]    ${domain}
+    # Same message as over TCP, inside TLS. The certificate is not verified:
+    # the fingerprint cases check it. Without EDNS the reply ends with the
+    # address of the last A record.
+    ${output}  ${rc} =    Execute Command
+    ...    python3 -c 'import socket,ssl,struct; n=b"".join(bytes([len(p)])+p.encode() for p in "${domain}".split(".")); q=b"\\x12\\x34\\x01\\x00\\x00\\x01"+b"\\x00"*6+n+b"\\x00\\x00\\x01\\x00\\x01"; c=ssl.create_default_context(); c.check_hostname=False; c.verify_mode=ssl.CERT_NONE; s=c.wrap_socket(socket.create_connection(("127.0.0.1",853),10)); s.sendall(struct.pack("!H",len(q))+q); f=s.makefile("rb"); d=f.read(struct.unpack("!H",f.read(2))[0]); print(struct.unpack("!H",d[6:8])[0], socket.inet_ntoa(d[-4:]))'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${count}  ${address} =    Evaluate    $output.split()
+    RETURN    ${count}    ${address}
+
+DoT server answers
+    [Arguments]    ${domain}
+    ${count}  ${address} =    DoT answer    ${domain}
+    Should Not Be Equal    ${count}    0
+
+DoT answer is
+    [Arguments]    ${domain}    ${expected}
+    ${count}  ${address} =    DoT answer    ${domain}
+    Should Not Be Equal    ${count}    0
+    Should Be Equal    ${address}    ${expected}
+
+DoT certificate fingerprint is
+    [Arguments]    ${expected}
+    ${output} =    Execute Command
+    ...    openssl s_client -connect 127.0.0.1:853 -servername ${TEST_HOST} </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+    Should Be Equal    ${output.strip()}    ${expected.strip()}
+
+Remove the uploaded certificate
+    [Arguments]    ${traefik}    ${cert_dir}
+    Execute Command
+    ...    api-cli run module/${traefik}/delete-certificate --data '{"path":"custom_certificates/${TEST_HOST}.crt","type":"custom"}'
+    Execute Command
+    ...    runagent -m ${traefik} python3 -c 'import agent; agent.set_env("UPLOAD_CERTIFICATE_VERIFY_TYPE", "chain")'
+    Execute Command    rm -rf ${cert_dir}
+
+Restore the TLS certificate directory
+    Execute Command
+    ...    runagent -m ${module_id} bash -c 'if [ -f tls-certs ]; then rm tls-certs; fi; if [ -d tls-certs.robot ]; then mv tls-certs.robot tls-certs; fi; systemctl --user restart pihole-dot.service'
+    Wait Until Keyword Succeeds    60s    5s    DoT container is active
+
+Port 853 is listening
+    ${output} =    Execute Command    ss -Hltn 'sport = :853'
+    Should Not Be Empty    ${output}
+
+Stop the 853 listener
+    [Arguments]    ${pid}
+    Execute Command    kill ${pid}
+    Wait Until Keyword Succeeds    30s    2s    Port 853 is free
+
+Port 853 is free
+    ${output} =    Execute Command    ss -Hltn 'sport = :853'
+    Should Be Empty    ${output}
+
+DoT is running in get-health
+    ${health} =    Read get-health
+    ${dot} =    Set Variable    ${health}[pihole_dot]
+    Should Not Be Equal    ${dot}    ${None}
+    Should Be True    $dot['running']
+
+Default Traefik
+    ${traefik}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} python3 -c 'import agent; print(agent.resolve_agent_id("traefik@node").removeprefix("module/"))'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    RETURN    ${traefik.strip()}
+
+Upload a certificate for the test host
+    [Arguments]    ${traefik}    ${cert_dir}
+    # As the ns8-traefik tests do: a self-signed upload is refused otherwise
+    ${rc} =    Execute Command
+    ...    runagent -m ${traefik} python3 -c 'import agent; agent.set_env("UPLOAD_CERTIFICATE_VERIFY_TYPE", "selfsign")'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    ${output}  ${rc} =    Execute Command
+    ...    openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=${TEST_HOST} -addext subjectAltName=DNS:${TEST_HOST} -keyout ${cert_dir}/server.key -out ${cert_dir}/server.pem 2>&1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${fingerprint} =    Execute Command    openssl x509 -in ${cert_dir}/server.pem -noout -fingerprint -sha256
+    Should Not Be Empty    ${fingerprint}
+    ${output}  ${rc} =    Execute Command
+    ...    api-cli run module/${traefik}/upload-certificate --data '{"keyFile":"'$(base64 -w0 ${cert_dir}/server.key)'","certFile":"'$(base64 -w0 ${cert_dir}/server.pem)'"}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    RETURN    ${fingerprint}
+
+Custom certificate is reported
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[custom_certificate]    ${TRUE}
+
+Turn off DoT and remove the certificate
+    [Arguments]    ${traefik}    ${cert_dir}
+    Configure module    "lets_encrypt":false,"dot_enabled":false
+    Remove the uploaded certificate    ${traefik}    ${cert_dir}
+    Wait Until Keyword Succeeds    60s    5s    Port 853 is closed

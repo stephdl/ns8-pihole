@@ -66,6 +66,7 @@ infra_id = infra_container_id()
 result = {
     "pihole_app": container_health("pihole-app"),
     "pihole_unbound": container_health("pihole-unbound"),
+    "pihole_dot": container_health("pihole-dot"),
     "infra": container_health(infra_id) if infra_id else None,
 }
 

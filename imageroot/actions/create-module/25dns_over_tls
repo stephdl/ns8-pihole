@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import agent
+
+# DNS over TLS is off by default, 853 is not published
+agent.set_env("DOT_ENABLED", "False")
+agent.set_env("DOT_PUBLISH", "")
