@@ -81,6 +81,8 @@
     "dot_port_bound": "853 ataka erabilita dago",
     "dot_port_bound_description": "Nodo honetako beste prozesu batek 853 ataka erabiltzen du, beraz DNS TLS bidez ezin da gaitu.",
     "dot_port_in_use": "853 ataka erabilita dago nodo honetan",
+    "dns_any_network": "Erantzun DNSari 53 atakan edozein saretatik",
+    "dns_any_network_helper": "Pi-hole ebazle publiko bihurtzen da: edozein helbidek, Internet barne, 53 ataka kontsulta dezake. Ebazle irekia erasoetarako erabiltzen da. Desgaituta dagoenean, sare pribatuek soilik kontsulta dezakete 53 ataka (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, fc00::/7, fe80::/10). 853 atakako DNS TLS bidez ez da aldatzen.",
     "section_web_access": "Web sarbidea",
     "section_web_access_description": "Pi-holeren web administrazioaren ostalari-izena eta ziurtagiria.",
     "section_dns": "DNS",
