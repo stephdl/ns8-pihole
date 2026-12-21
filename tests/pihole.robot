@@ -73,10 +73,12 @@ Check if the DNS server answers
     # exists for, and the web interface says nothing about it. dig is not
     # installed on a bare node, so the query is built by hand and the answer
     # count of the reply header is what gets asserted.
-    DNS server answers    udp
+    # FTL restarts itself about a second after configure-module changes
+    # dns.upstreams, and a query sent in that window gets no reply.
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    udp
 
 Check if the DNS server answers over TCP
-    DNS server answers    tcp
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    tcp
 
 Check if port 53 is bound by the pihole pod on TCP and UDP
     Port 53 is bound by the module    tcp
@@ -129,10 +131,10 @@ Check if enabling recursive resolution sets the upstream
 Check if the DNS server recovers after an offline start
     # Loopback stays open, so the node can still query the pod while
     # the pod cannot reach the root servers. SSH is inbound and stays up.
-    ${rc} =    Execute Command
-    ...    nft 'add table inet robot_offline { chain out { type filter hook output priority 0; oifname "lo" accept; tcp dport { 53, 80, 443 } drop; udp dport { 53, 443 } drop; } }'
-    ...    return_rc=True  return_stdout=False
-    Should Be Equal As Integers    ${rc}  0
+    ${output}  ${rc} =    Execute Command
+    ...    nft 'add table inet robot_offline { chain out { type filter hook output priority 0; oifname "lo" accept; tcp dport { 53, 80, 443 } drop; udp dport { 53, 443 } drop; }; }' 2>&1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
     ${rc} =    Execute Command
     ...    runagent -m ${module_id} systemctl --user restart pihole.service
     ...    return_rc=True  return_stdout=False
