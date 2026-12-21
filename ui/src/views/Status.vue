@@ -511,7 +511,7 @@ export default {
       // pihole_dot is null when the container does not exist
       const dot = this.health.pihole_dot;
       return dot && dot.running
-        ? { text: this.$t("status.dot_listening"), status: "success" }
+        ? { text: this.$t("status.dns_port_bound"), status: "success" }
         : { text: this.$t("status.state_not_running"), status: "error" };
     },
     healthGroups() {
