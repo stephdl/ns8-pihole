@@ -101,8 +101,13 @@ laptops on other networks. The queries are encrypted and reach Pi-hole on port 8
 administrator must turn it on first. See
 [DNS over TLS](admin-guide.md#dns-over-tls) in the admin guide.
 
-Always use the host name of the module, for example `pihole.example.org`, never an IP address.
-The device checks the certificate, and the certificate is issued for the name.
+The client must use the host name of the module, for example `pihole.example.org`. That is the
+name the device checks against the certificate. On Linux, `resolved.conf` needs the IP address
+followed by `#` and the host name, because `DNS=` accepts only addresses.
+
+Port 853 is open to every source, and all DoT devices share one rate limit. One busy or hostile
+client can get every DoT device refused. See
+[Who can reach port 853](admin-guide.md#who-can-reach-port-853).
 
 ### Android
 
@@ -110,9 +115,13 @@ Android 9 and later has Private DNS. Open the network settings, find **Private D
 **Private DNS provider hostname**, and type the host name. The menu names change from one vendor
 to another. On many phones it is under **Settings > Network and internet**.
 
+The hostname mode is strict. If the server cannot be reached or the certificate fails, the phone
+has no DNS on any network. The host name needs a public DNS record, so that it resolves on mobile
+data. If names stop resolving, switch Private DNS back to **Automatic**.
+
 ### iOS and macOS
 
-There is no plain setting for DoT. Use a configuration profile with a DNS settings payload. Save
+This needs iOS 14 or macOS 11 or later. There is no plain setting for DoT. Use a configuration profile with a DNS settings payload. Save
 this as `pihole.mobileconfig`, and replace the host name and the UUIDs:
 
 ```xml
@@ -144,8 +153,10 @@ this as `pihole.mobileconfig`, and replace the host name and the UUIDs:
 </plist>
 ```
 
-Send the file to the device. On iOS, install it in **Settings**, under **Profile Downloaded**.
-On macOS, open the file, then install it from the profile settings of **System Settings**.
+Send the file to the device. On iOS, after the download, finish the install in
+**Settings > General > VPN & Device Management**. Then turn on the DNS setting under
+**Settings > General > VPN & Device Management > DNS**. On macOS, open the file, then install it
+from the profile settings of **System Settings**.
 
 ### Linux with systemd-resolved
 
@@ -164,7 +175,10 @@ Then restart the resolver:
 sudo systemctl restart systemd-resolved
 ```
 
-Outside the local network, the address must be the public address of the node.
+Outside the local network, the address must be the public address of the node. A laptop that
+moves between the LAN and outside with the public address set needs a router with NAT loopback
+(hairpin NAT) on the LAN, or DNS fails at the office. Another way is to set DoT per link, for
+example in the NetworkManager connection settings, instead of the global `resolved.conf`.
 
 ### Windows
 
@@ -176,12 +190,13 @@ rely on it. Use another device or the router for Windows computers.
 Ask a name with a tool that speaks DoT. `kdig` comes with the `knot-dnsutils` package:
 
 ```sh
-kdig +tls @pihole.example.org example.com
+kdig +tls-ca +tls-hostname=pihole.example.org @pihole.example.org example.com
 ```
 
-You get an answer. The query shows in the **Query Log** of the Pi-hole web admin, with the client
-`127.0.0.1` for every DoT device. See the
-[limits](admin-guide.md#dns-over-tls) in the admin guide.
+You get an answer. The command fails if the certificate is self-signed or does not match the
+name, which is what phones check too. The query shows in the **Query Log** of the Pi-hole web admin, with the client
+`127.0.0.1` for every DoT device, and all of them share one rate limit. See
+[Who can reach port 853](admin-guide.md#who-can-reach-port-853) in the admin guide.
 
 ## Check it works
 
