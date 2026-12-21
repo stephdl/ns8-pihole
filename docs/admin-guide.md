@@ -98,7 +98,7 @@ When you save the Settings page with the option on, the module sets the Pi-hole 
 
 **Each save with the option on overwrites the upstream servers.** If you changed them in the web
 admin, **Settings > DNS**, the next save of the Settings page puts `127.0.0.1#5335` back. To keep
-your own upstream servers, turn the option off first.
+your own upstream servers, turn the option off, then set them in the web admin.
 
 A new install has the option on.
 
@@ -115,14 +115,15 @@ The answer shows `rcode: NOERROR` when Unbound resolves.
 
 ### Recursive resolution off
 
-The module does not change the upstream servers. Choose your own in the web admin,
-**Settings > DNS**. The choice is kept across restarts and updates.
+When you switch the option from on to off, the module turns the Pi-hole DNSSEC check on and
+resets the upstream servers to the Pi-hole default, the Google servers `8.8.8.8` and `8.8.4.4`.
+Set your own servers in the web admin, **Settings > DNS**, after the save.
 
-Turning the option off does not turn the Pi-hole DNSSEC check back on. Turn on **Use DNSSEC** in
-**Settings > DNS** if you want it.
+A save with the option already off changes nothing. The upstream servers and the DNSSEC choice you
+set in the web admin are kept across saves, restarts and updates.
 
-When no upstream server is set, the Pi-hole image falls back to the Google servers, `8.8.8.8` and
-`8.8.4.4`. This fallback comes from the upstream image, `docker-pi-hole`, not from the module.
+The Google servers are the fallback of the upstream image, `docker-pi-hole`. The module writes the
+same list on the switch, so Pi-hole keeps answering.
 
 An install updated from a version without this option keeps its upstream servers, and the option
 is off. Turn it on in the Settings page when you want it.

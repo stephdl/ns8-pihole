@@ -88,7 +88,20 @@ pihole-FTL --config dns.upstreams '["127.0.0.1#5335"]'
 pihole-FTL --config dns.dnssec false
 ```
 
-It reads both values back and fails if they differ. When it is `False`, the step changes nothing.
+It reads both values back and fails if they differ. When it is `False` and the last applied value
+was `False` too, the step changes nothing. When it switches from `True` to `False`, it runs:
+
+```sh
+pihole-FTL --config dns.upstreams '["8.8.8.8", "8.8.4.4"]'
+pihole-FTL --config dns.dnssec true
+```
+
+These are the Pi-hole defaults. The step reads both values back and fails if they differ.
+
+`RECURSIVE_RESOLUTION_PREVIOUS` holds the last value the step applied with success. The step writes
+it at its end, on every branch. `configure-module/10configure_environment_vars` creates it from
+`RECURSIVE_RESOLUTION` when it is missing, so a restore, a clone and an old install see no switch.
+A failed switch is retried at the next save.
 The diagrams of a resolution, of the start and of this step are in [recursive DNS](recursive-dns.md).
 
 The web password goes through `state/password.env`, not through the module environment, so it
@@ -140,7 +153,7 @@ Then `update-module.d/20restart` restarts the pod on the new images. The pod now
 | Action | Does |
 | --- | --- |
 | `create-module` | turns recursive resolution on, opens 53/tcp and 53/udp |
-| `configure-module` | checks the host, writes the password and the recursive resolution choice, sets the route, restarts the pod, sets the Pi-hole upstream when recursive resolution is on |
+| `configure-module` | checks the host, writes the password and the recursive resolution choice, sets the route, restarts the pod, sets the Pi-hole upstream when recursive resolution is on, resets the upstream and turns the DNSSEC check on when it switches from on to off |
 | `get-configuration` | host, redirection, Let's Encrypt, recursive resolution, whether port 53 is taken, never the password |
 | `clone-module`, `restore-module` | configure again with the saved settings |
 | `destroy-module` | removes the route, closes port 53 |
