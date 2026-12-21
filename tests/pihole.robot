@@ -219,6 +219,8 @@ Check if DNS over TLS is off by default
     Should Be Equal    ${config}[dot_enabled]    ${FALSE}
     Should Be Equal    ${config}[dot_port_bound]    ${FALSE}
     Port 853 is closed
+    ${health} =    Read get-health
+    Should Be Equal    ${health}[pihole_dot]    ${None}
 
 Check if DNS over TLS is refused while 853 is busy
     # Root may bind 853. The redirects let the SSH command return at once.
@@ -254,6 +256,7 @@ Check if DNS over TLS can be enabled
     ${ports} =    Firewall service ports
     Should Be Equal    ${ports}    ${{ ['53/tcp', '53/udp', '853/tcp'] }}
     Wait Until Keyword Succeeds    60s    5s    DoT container is active
+    Wait Until Keyword Succeeds    60s    5s    DoT is running in get-health
 
 Check if omitting dot_enabled keeps it
     ${output}  ${rc} =    Configure module    "lets_encrypt":true
@@ -600,3 +603,9 @@ Stop the 853 listener
 Port 853 is free
     ${output} =    Execute Command    ss -Hltn 'sport = :853'
     Should Be Empty    ${output}
+
+DoT is running in get-health
+    ${health} =    Read get-health
+    ${dot} =    Set Variable    ${health}[pihole_dot]
+    Should Not Be Equal    ${dot}    ${None}
+    Should Be True    $dot['running']
