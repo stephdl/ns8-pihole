@@ -7,11 +7,13 @@
         {
             "pihole_app": {"state": "running", "running": true, "health": null},
             "pihole_unbound": {"state": "running", "running": true, "health": "healthy"},
+            "pihole_dot": {"state": "running", "running": true, "health": null},
             "infra": {"state": "running", "running": true, "health": null}
         },
         {
             "pihole_app": {"state": "running", "running": true, "health": null},
             "pihole_unbound": null,
+            "pihole_dot": null,
             "infra": {"state": "running", "running": true, "health": null}
         }
     ],
@@ -19,6 +21,7 @@
     "required": [
         "pihole_app",
         "pihole_unbound",
+        "pihole_dot",
         "infra"
     ],
     "definitions": {
@@ -49,6 +52,7 @@
     "properties": {
         "pihole_app": {"$ref": "#/definitions/container"},
         "pihole_unbound": {"$ref": "#/definitions/container"},
+        "pihole_dot": {"$ref": "#/definitions/container"},
         "infra": {"$ref": "#/definitions/container"}
     }
 }

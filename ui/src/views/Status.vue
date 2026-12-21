@@ -133,6 +133,10 @@
                     <span class="muted">{{ $t("status.dns_port") }}</span>
                     <span>{{ dnsPortText }}</span>
                   </div>
+                  <div class="card-row">
+                    <span class="muted">{{ $t("status.dns_over_tls") }}</span>
+                    <span>{{ dotText }}</span>
+                  </div>
                 </template>
               </div>
             </template>
@@ -415,6 +419,8 @@ export default {
       host: "",
       recursiveResolution: null,
       dnsPortsBound: null,
+      dotEnabled: null,
+      dotPortBound: null,
       health: null,
       imagesTablePage: [],
       imagesTableColumns: ["name", "size", "created"],
@@ -478,6 +484,24 @@ export default {
       return this.dnsPortsBound
         ? this.$t("status.dns_port_bound")
         : this.$t("status.dns_port_not_bound");
+    },
+    dotText() {
+      if (this.dotEnabled === null) {
+        return this.$t("status.state_unknown");
+      }
+      if (!this.dotEnabled) {
+        return this.dotPortBound
+          ? this.$t("status.dot_port_used")
+          : this.$t("status.dot_disabled");
+      }
+      if (!this.health) {
+        return this.$t("status.state_unknown");
+      }
+      // pihole_dot is null when the container does not exist
+      const dot = this.health.pihole_dot;
+      return dot && dot.running
+        ? this.$t("status.dot_listening")
+        : this.$t("status.state_not_running");
     },
     installationNodeTitle() {
       if (this.status && this.status.node) {
@@ -590,6 +614,8 @@ export default {
       this.host = config.host;
       this.recursiveResolution = config.recursive_resolution;
       this.dnsPortsBound = config.dns_ports_bound;
+      this.dotEnabled = config.dot_enabled;
+      this.dotPortBound = config.dot_port_bound;
       this.loading.getConfiguration = false;
     },
     async getHealth() {
@@ -803,16 +829,21 @@ export default {
 // Same spacing as the core cluster status cards
 .card-rows {
   min-width: 0;
+  // the NsInfoCard row centers its content, so the rows must claim the full width
+  width: 100%;
   display: flex;
   flex-direction: column;
-  text-align: center;
 }
 
 .card-row {
   margin-bottom: $spacing-05;
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   gap: $spacing-03;
+}
+
+.card-row > span:last-child {
+  text-align: right;
 }
 
 .card-row:last-child {
