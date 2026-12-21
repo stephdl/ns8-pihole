@@ -9,7 +9,8 @@
             "http2https": true,
             "lets_encrypt": true,
             "recursive_resolution": true,
-            "dot_enabled": true
+            "dot_enabled": true,
+            "dns_any_network": false
         }
     ],
     "type": "object",
@@ -43,6 +44,11 @@
             "type": "boolean",
             "title": "DNS over TLS",
             "description": "DNS over TLS queries are answered on port 853"
+        },
+        "dns_any_network": {
+            "type": "boolean",
+            "title": "DNS on port 53 from any network",
+            "description": "Port 53 answers any network. When false, only private networks"
         },
         "dot_port_bound": {
             "type": "boolean",

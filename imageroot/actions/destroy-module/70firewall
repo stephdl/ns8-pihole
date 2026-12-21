@@ -8,4 +8,7 @@
 import os
 import agent
 
-agent.remove_public_service(os.environ['MODULE_ID'])
+agent.run_helper(os.environ['AGENT_INSTALL_DIR'] + '/bin/apply-dns-firewall', '--remove-all')
+# An empty DNS_FW_PORTS means the service is already gone
+if os.getenv("DNS_FW_PORTS") != "":
+    agent.remove_public_service(os.environ['MODULE_ID'])

@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+#
+# Apply the firewall state of the module: port 53 open to any network or only
+# to private networks, and port 853 when DNS over TLS is on.
+# With --remove-all, remove the private network rules only (destroy-module).
+#
+
+import os
+import sys
+import agent
+import agent.tasks
+
+PRIVATE_SOURCES = [
+    ("ipv4", "10.0.0.0/8"),
+    ("ipv4", "172.16.0.0/12"),
+    ("ipv4", "192.168.0.0/16"),
+    ("ipv4", "100.64.0.0/10"),
+    ("ipv6", "fc00::/7"),
+    ("ipv6", "fe80::/10"),
+]
+
+# Canonical form printed by firewall-cmd --list-rich-rules, so tests can match it
+RICH_RULES = [
+    f'rule family="{family}" source address="{address}" port port="53" protocol="{protocol}" accept'
+    for family, address in PRIVATE_SOURCES
+    for protocol in ("tcp", "udp")
+]
+
+if sys.argv[1:] == ["--remove-all"]:
+    # Errors are ignored per rule by the node action, missing rules are fine
+    agent.remove_rich_rules(RICH_RULES)
+    sys.exit(0)
+
+service = os.environ['MODULE_ID']
+# Read the file, not os.environ: an earlier step of the same action may have changed it
+env = agent.read_envfile(os.environ['AGENT_STATE_DIR'] + "/environment")
+any_network = env.get("DNS_ANY_NETWORK") == "True"
+dot_enabled = env.get("DOT_ENABLED") == "True"
+previous_ports = env.get("DNS_FW_PORTS")
+
+ports = ["53/tcp", "53/udp"] if any_network else []
+if dot_enabled:
+    ports.append("853/tcp")
+
+# The order keeps 53 open to the LAN during a switch
+if any_network:
+    agent.assert_exp(agent.add_public_service(service, ports, replace_ports=True), "add-public-service failed")
+    agent.remove_rich_rules(RICH_RULES)
+else:
+    agent.assert_exp(agent.add_rich_rules(RICH_RULES), "add-rich-rules failed")
+    if ports:
+        agent.assert_exp(agent.add_public_service(service, ports, replace_ports=True), "add-public-service failed")
+    elif previous_ports != "":
+        # Skipped once removed: the node action fails when the service is already gone
+        response = agent.tasks.run(agent_id=f"node/{os.environ['NODE_ID']}", action='remove-public-service', data={'service': service})
+        if response['exit_code'] != 0:
+            # A service already gone is the wanted state, otherwise every later save would fail
+            agent.assert_exp('INVALID_SERVICE' in (response.get('error') or ''), "remove-public-service failed")
+            print(agent.SD_WARNING + f"Public service {service} was already removed", file=sys.stderr)
+
+agent.set_env("DNS_FW_PORTS", " ".join(ports))
+print(f"Firewall: DNS_ANY_NETWORK={any_network}, public ports {ports or 'none'}", file=sys.stderr)

@@ -10,7 +10,7 @@ flowchart LR
     D["LAN devices"]
     B["Browser"]
     subgraph NS8["NS8 node"]
-        FW["firewall, public zone<br/>53/tcp, 53/udp"]
+        FW["firewall, default zone<br/>53 from private networks"]
         T["Traefik :443<br/>route pihole1"]
         subgraph Pod["rootless pod pihole"]
             P["pihole-app<br/>DNS :53, web :80"]
@@ -25,9 +25,22 @@ flowchart LR
     P -- "recursive resolution off" --> U
 ```
 
-The pod publishes port 53, TCP and UDP, on every address of the node. `create-module` opens both
-in the public zone of the firewall, as the service named after the instance. Pi-hole runs with
-`FTLCONF_dns_listeningMode=all`, so it answers queries from any network.
+The pod publishes port 53, TCP and UDP, on every address of the node. The firewall limits who
+reaches it. `bin/apply-dns-firewall` owns the whole firewall state of the module, and
+`create-module`, `configure-module` and the update hook `18dns_any_network` run it:
+
+- `DNS_ANY_NETWORK=False`, the default: 12 rich rules in the default zone accept 53/tcp and
+  53/udp from `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `fc00::/7` and
+  `fe80::/10`. The public service named after the instance holds only `853/tcp` when DNS over TLS
+  is on. It is deleted otherwise.
+- `DNS_ANY_NETWORK=True`: the public service holds 53/tcp and 53/udp, plus `853/tcp` with DNS over
+  TLS, and the rich rules are removed.
+
+The script adds the new rules before it removes the old ones, so the LAN keeps port 53 during a
+switch. It stores the applied service ports in `DNS_FW_PORTS`: `remove-public-service` fails on a
+service already gone, so it runs only when the service still exists. Pi-hole runs with
+`FTLCONF_dns_listeningMode=all`. Rootless port forwarding hides the client address from the
+container, so the filter must live in the node firewall.
 
 The core gives one TCP port. The pod publishes the Pi-hole web server on `127.0.0.1` with it,
 behind Traefik. `configure-module` sets the Traefik route for `host`.
@@ -140,11 +153,17 @@ flowchart LR
 `etc/state-include.conf` lists the `etc` volume and `state/password.env`. The `unbound` volume is
 left out. `restore-module` copies the host, Let's Encrypt, redirection and recursive resolution
 settings back, then runs `configure-module` with the
-restored password. `clone-module` does the same with the settings of the source.
+restored password. `clone-module` does the same with the settings of the source. It reads
+`DOT_ENABLED` and `DNS_ANY_NETWORK` from `environment.clone-module`, because core copies only the
+variables that `create-module` did not already set on the target.
 
 ## Update
 
 `update-module.d/10recursive_resolution` sets `RECURSIVE_RESOLUTION` to `False` when it is missing.
+`update-module.d/18dns_any_network` sets `DNS_ANY_NETWORK` to `False` when it is missing, then runs
+`bin/apply-dns-firewall`, so port 53 is limited to private networks without a configure. Core only logs a
+failed hook and the update goes on. Then the firewall stays as the script left it, until the next
+save of the Settings page applies it again.
 Then `update-module.d/20restart` restarts the pod on the new images. The pod now requires
 `pihole-unbound.service`, so the restart starts it too.
 
@@ -152,8 +171,8 @@ Then `update-module.d/20restart` restarts the pod on the new images. The pod now
 
 | Action | Does |
 | --- | --- |
-| `create-module` | turns recursive resolution on, opens 53/tcp and 53/udp |
+| `create-module` | turns recursive resolution on, opens 53/tcp and 53/udp to private networks |
 | `configure-module` | checks the host, writes the password and the recursive resolution choice, sets the route, restarts the pod, sets the Pi-hole upstream when recursive resolution is on, resets the upstream and turns the DNSSEC check on when it switches from on to off |
 | `get-configuration` | host, redirection, Let's Encrypt, recursive resolution, whether port 53 is taken, never the password |
 | `clone-module`, `restore-module` | configure again with the saved settings |
-| `destroy-module` | removes the route, closes port 53 |
+| `destroy-module` | removes the route, the 53 rich rules and the public service |

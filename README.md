@@ -52,8 +52,9 @@ the node as DNS server in your router, see the [client guide](docs/client-guide.
 - One instance per node: it takes port 53.
 - It cannot start on a node where another DNS server already uses port 53, like Samba.
 - The Pi-hole DHCP server cannot run. Another DHCP server must give Pi-hole as DNS server.
-- Port 53 is open in the firewall of the node. On a node with a public address, Pi-hole answers
-  the whole Internet. Block port 53 on the router or the provider firewall.
+- Port 53 answers only private networks by default (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16,
+  100.64.0.0/10, fc00::/7, fe80::/10). The option **Answer DNS on port 53 from any network** makes
+  Pi-hole a public resolver: then block port 53 on the router or the provider firewall.
 
 ## Testing
 

@@ -10,7 +10,8 @@
             "lets_encrypt": true,
             "webpassword": "password",
             "recursive_resolution": true,
-            "dot_enabled": true
+            "dot_enabled": true,
+            "dns_any_network": false
         }
     ],
     "type": "object",
@@ -50,6 +51,11 @@
             "type": "boolean",
             "title": "DNS over TLS",
             "description": "Answer DNS over TLS queries on port 853 with the certificate of the host name. Requires lets_encrypt. Omit it to keep the current choice."
+        },
+        "dns_any_network": {
+            "type": "boolean",
+            "title": "DNS on port 53 from any network",
+            "description": "Answer DNS on port 53 from any network, as a public resolver. Off allows only private networks. Omit it to keep the current choice."
         }
     }
 }

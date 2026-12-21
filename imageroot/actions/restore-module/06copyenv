@@ -26,4 +26,7 @@ agent.set_env("RECURSIVE_RESOLUTION", original_environment.get("RECURSIVE_RESOLU
 # A backup older than DNS over TLS had it off
 agent.set_env("DOT_ENABLED", original_environment.get("DOT_ENABLED", "False"))
 
+# A backup older than this setting answered any network, it comes back restricted
+agent.set_env("DNS_ANY_NETWORK", original_environment.get("DNS_ANY_NETWORK", "False"))
+
 agent.dump_env()

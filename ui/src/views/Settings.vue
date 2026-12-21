@@ -173,6 +173,34 @@
                   class="maxwidth"
                 />
               </div>
+              <div ref="dns_any_network" tabindex="-1">
+                <NsToggle
+                  value="dnsAnyNetwork"
+                  :label="$t('settings.dns_any_network')"
+                  v-model="isDnsAnyNetwork"
+                  :disabled="isFormDisabled"
+                  class="mg-bottom"
+                >
+                  <template slot="tooltip">{{
+                    $t("settings.dns_any_network_helper")
+                  }}</template>
+                  <template slot="text-left">{{
+                    $t("settings.disabled")
+                  }}</template>
+                  <template slot="text-right">{{
+                    $t("settings.enabled")
+                  }}</template>
+                </NsToggle>
+                <NsInlineNotification
+                  v-if="error.dns_any_network"
+                  kind="error"
+                  :title="$t('settings.dns_any_network')"
+                  :description="error.dns_any_network"
+                  :showCloseButton="false"
+                  lowContrast
+                  class="maxwidth"
+                />
+              </div>
             </div>
           </cv-tile>
           <!-- web admin password -->
@@ -297,6 +325,7 @@ export default {
       isHttpToHttpsEnabled: true,
       isRecursiveResolutionEnabled: false,
       isDotEnabled: false,
+      isDnsAnyNetwork: false,
       loading: {
         getConfiguration: false,
         configureModule: false,
@@ -310,6 +339,7 @@ export default {
         webpassword: "",
         webpassword_confirm: "",
         dot_enabled: "",
+        dns_any_network: "",
       },
     };
   },
@@ -437,6 +467,7 @@ export default {
       this.isHttpToHttpsEnabled = config.http2https;
       this.isRecursiveResolutionEnabled = config.recursive_resolution;
       this.isDotEnabled = config.dot_enabled;
+      this.isDnsAnyNetwork = config.dns_any_network;
       this.pihole_is_configured = config.pihole_is_configured;
       this.dns_ports_bound = config.dns_ports_bound;
       this.dot_port_bound = config.dot_port_bound;
@@ -536,6 +567,7 @@ export default {
             http2https: this.isHttpToHttpsEnabled,
             recursive_resolution: this.isRecursiveResolutionEnabled,
             dot_enabled: this.isDotEnabled,
+            dns_any_network: this.isDnsAnyNetwork,
             ...(this.isPasswordActive && { webpassword: this.webpassword }),
           },
           extra: {

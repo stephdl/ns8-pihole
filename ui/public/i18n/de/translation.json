@@ -81,6 +81,8 @@
     "dot_port_bound": "Port 853 wird bereits verwendet",
     "dot_port_bound_description": "Ein anderer Prozess auf diesem Knoten verwendet Port 853, daher kann DNS über TLS nicht aktiviert werden.",
     "dot_port_in_use": "Port 853 wird auf diesem Knoten bereits verwendet",
+    "dns_any_network": "DNS auf Port 53 aus jedem Netzwerk beantworten",
+    "dns_any_network_helper": "Pi-hole wird zu einem öffentlichen Resolver: Jede Adresse, auch aus dem Internet, kann Port 53 abfragen. Ein offener Resolver wird für Angriffe missbraucht. Wenn deaktiviert, können nur private Netzwerke Port 53 abfragen (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, fc00::/7, fe80::/10). DNS über TLS auf Port 853 ist nicht betroffen.",
     "section_web_access": "Webzugriff",
     "section_web_access_description": "Hostname und Zertifikat der Pi-hole-Weboberfläche.",
     "section_dns": "DNS",
