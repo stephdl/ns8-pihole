@@ -87,6 +87,23 @@ Check if port 53 is bound by the pihole pod on TCP and UDP
 Check if the services are running
     Services are active
 
+Check if get-health reports the containers
+    Wait Until Keyword Succeeds    120s    5s    Unbound is healthy in get-health
+    ${health} =    Read get-health
+    Should Be True    $health['pihole_app']['running']
+    Should Be True    $health['infra']['running']
+
+Check if get-health survives a stopped Unbound
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman stop pihole-unbound
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    # systemd restarts Unbound at once: null, not running and starting all count
+    ${health} =    Read get-health
+    ${unbound} =    Set Variable    ${health}[pihole_unbound]
+    Should Be True    $unbound is None or not $unbound['running'] or $unbound['health'] != 'healthy'
+    Wait Until Keyword Succeeds    120s    5s    Unbound is healthy in get-health
+
 Check if Unbound is not published on the node
     ${output} =    Execute Command    ss -Hlntu
     Should Not Contain    ${output}    :5335
@@ -244,6 +261,21 @@ Services are active
     ...    runagent -m ${module_id} systemctl --user is-active pihole.service pihole-unbound.service pihole-app.service
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
+
+Read get-health
+    ${output}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/get-health --data '{}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${health} =    Evaluate    json.loads('''${output}''')    modules=json
+    RETURN    ${health}
+
+Unbound is healthy in get-health
+    ${health} =    Read get-health
+    ${unbound} =    Set Variable    ${health}[pihole_unbound]
+    Should Not Be Equal    ${unbound}    ${None}
+    Should Be True    $unbound['running']
+    Should Be Equal    ${unbound}[health]    healthy
 
 DNS answer count
     [Arguments]    ${protocol}
