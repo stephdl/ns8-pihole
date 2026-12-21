@@ -10,11 +10,9 @@ import agent
 
 dot_enabled = os.getenv("DOT_ENABLED") == "True"
 
-ports = ["53/tcp", "53/udp"]
-if dot_enabled:
-    ports.append("853/tcp")
-# replace_ports also removes 853 when DoT is turned off
-agent.assert_exp(agent.add_public_service(os.environ['MODULE_ID'], ports, replace_ports=True))
+# Reconciles ports 53 and 853 with DNS_ANY_NETWORK and DOT_ENABLED on every save
+proc = agent.run_helper(os.environ['AGENT_INSTALL_DIR'] + '/bin/apply-dns-firewall')
+agent.assert_exp(proc.returncode == 0, "apply-dns-firewall failed")
 
 # WantedBy=pihole.service, so an enabled unit starts with the pod
 if dot_enabled:

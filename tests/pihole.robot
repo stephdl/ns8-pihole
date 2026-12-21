@@ -17,6 +17,20 @@ ${UNBOUND_UPSTREAM}    [ 127.0.0.1#5335 ]
 ${CUSTOM_UPSTREAM}     [ 9.9.9.9 ]
 ${DEFAULT_UPSTREAM}    [ 8.8.8.8, 8.8.4.4 ]
 ${DOT_DENIED}          dot-denied.ns8-ci.test
+# The rules that open 53 to private networks, as firewall-cmd --list-rich-rules prints them
+@{DNS_RICH_RULES}
+...    rule family="ipv4" source address="10.0.0.0/8" port port="53" protocol="tcp" accept
+...    rule family="ipv4" source address="10.0.0.0/8" port port="53" protocol="udp" accept
+...    rule family="ipv4" source address="172.16.0.0/12" port port="53" protocol="tcp" accept
+...    rule family="ipv4" source address="172.16.0.0/12" port port="53" protocol="udp" accept
+...    rule family="ipv4" source address="192.168.0.0/16" port port="53" protocol="tcp" accept
+...    rule family="ipv4" source address="192.168.0.0/16" port port="53" protocol="udp" accept
+...    rule family="ipv4" source address="100.64.0.0/10" port port="53" protocol="tcp" accept
+...    rule family="ipv4" source address="100.64.0.0/10" port port="53" protocol="udp" accept
+...    rule family="ipv6" source address="fc00::/7" port port="53" protocol="tcp" accept
+...    rule family="ipv6" source address="fc00::/7" port port="53" protocol="udp" accept
+...    rule family="ipv6" source address="fe80::/10" port port="53" protocol="tcp" accept
+...    rule family="ipv6" source address="fe80::/10" port port="53" protocol="udp" accept
 
 *** Test Cases ***
 Check if pihole is installed correctly
@@ -69,6 +83,13 @@ Check if pihole is updated
     Should Be Equal As Integers    ${rc}  0
     Wait Until Keyword Succeeds    120s    5s    Services are active
     Wait Until Keyword Succeeds    120s    5s    DNS server answers    udp
+
+Check if the update restricts port 53
+    Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
+    # The last release opened 53 to any network, the update hook restricts it without a configure
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dns_any_network]    ${FALSE}
+    Port 53 is limited to private networks
 
 Check if the DNS server answers
     # The pod publishes 53 on the node: resolving through it is what the module
@@ -213,6 +234,13 @@ Check if a configuration without the password keeps the current one
     Should Be Equal As Integers    ${rc}  0
     Should Contain    ${output}    WEBPASSWORD=${TEST_PASSWORD}
 
+Check if port 53 is limited to private networks by default
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dns_any_network]    ${FALSE}
+    Port 53 is limited to private networks
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    udp
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    tcp
+
 Check if DNS over TLS is off by default
     # Runs after the update case too, so it covers both scenarios
     ${config} =    Read configuration
@@ -257,7 +285,7 @@ Check if DNS over TLS can be enabled
     ${ports} =    Pod port bindings
     Should Contain    ${ports}    853/tcp
     ${ports} =    Firewall service ports
-    Should Be Equal    ${ports}    ${{ ['53/tcp', '53/udp', '853/tcp'] }}
+    Should Be Equal    ${ports}    ${{ ['853/tcp'] }}
     Wait Until Keyword Succeeds    60s    5s    DoT container is active
     Wait Until Keyword Succeeds    60s    5s    DoT is running in get-health
 
@@ -354,6 +382,44 @@ Check if an uploaded certificate allows DNS over TLS without Let's Encrypt
     Wait Until Keyword Succeeds    120s    5s    DoT certificate fingerprint is    ${expected}
     [Teardown]    Turn off DoT and remove the certificate    ${traefik}    ${cert_dir}
 
+Check if port 53 can be opened to any network
+    Configure port 53 for any network    true
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dns_any_network]    ${TRUE}
+    Port 53 is open to any network
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    udp
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    tcp
+
+Check if omitting dns_any_network keeps it
+    ${output}  ${rc} =    Configure module    "lets_encrypt":false
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[dns_any_network]    ${TRUE}
+    Port 53 is open to any network
+
+Check if DNS over TLS ignores the port 53 setting
+    ${output}  ${rc} =    Configure module    "lets_encrypt":true,"dot_enabled":true,"dns_any_network":true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${ports} =    Firewall service ports
+    Should Be Equal    ${ports}    ${{ ['53/tcp', '53/udp', '853/tcp'] }}
+    ${rules} =    DNS rich rules
+    Should Be Empty    ${rules}
+    ${output}  ${rc} =    Configure module    "lets_encrypt":true,"dot_enabled":false,"dns_any_network":true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Port 53 is open to any network
+    [Teardown]    Configure module    "lets_encrypt":false,"dot_enabled":false
+
+Check if toggling port 53 leaves no stale rule
+    FOR    ${value}    IN    false    true    false    true    false
+        Configure port 53 for any network    ${value}
+        IF    '${value}' == 'true'
+            Port 53 is open to any network
+        ELSE
+            Port 53 is limited to private networks
+        END
+    END
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    udp
+
 Take screenshots of the module pages
     [Documentation]    Capture what cluster-admin shows, for the software center
     ...                entry. Tagged ui: the shared runner skips it unless
@@ -382,6 +448,11 @@ Check if pihole is removed correctly
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
+    ${rules} =    DNS rich rules
+    Should Be Empty    ${rules}
+    ${rc} =    Execute Command    firewall-cmd --info-service=${module_id}
+    ...    return_rc=True  return_stdout=False
+    Should Not Be Equal As Integers    ${rc}  0
 
 *** Keywords ***
 Login to cluster-admin
@@ -520,6 +591,8 @@ Pod port bindings
 Firewall service ports
     ${output}  ${rc} =    Execute Command    firewall-cmd --info-service=${module_id}
     ...    return_rc=True
+    # 101 is INVALID_SERVICE: the service is deleted when it has no port left
+    IF    ${rc} == 101    RETURN    ${{ [] }}
     Should Be Equal As Integers    ${rc}  0
     ${ports} =    Evaluate    sorted(next(l.split()[1:] for l in $output.splitlines() if l.strip().startswith('ports:')))
     RETURN    ${ports}
@@ -534,12 +607,38 @@ Port 853 is closed
     Should Contain    ${output}    ConnectionRefusedError
     ${ports} =    Pod port bindings
     Should Not Contain    ${ports}    853/tcp
+    # The cases that call it run with port 53 limited to private networks
     ${ports} =    Firewall service ports
-    Should Be Equal    ${ports}    ${{ ['53/tcp', '53/udp'] }}
+    Should Be Empty    ${ports}
     ${rc} =    Execute Command
     ...    runagent -m ${module_id} systemctl --user is-active pihole-dot.service
     ...    return_rc=True  return_stdout=False
     Should Not Be Equal As Integers    ${rc}  0
+
+DNS rich rules
+    ${output}  ${rc} =    Execute Command    firewall-cmd --list-rich-rules
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${rules} =    Evaluate    sorted(l.strip() for l in $output.splitlines() if 'port="53"' in l)
+    RETURN    ${rules}
+
+Port 53 is limited to private networks
+    ${ports} =    Firewall service ports
+    Should Not Contain    ${ports}    53/tcp
+    Should Not Contain    ${ports}    53/udp
+    ${rules} =    DNS rich rules
+    Should Be Equal    ${rules}    ${{ sorted($DNS_RICH_RULES) }}
+
+Port 53 is open to any network
+    ${ports} =    Firewall service ports
+    Should Be Equal    ${ports}    ${{ ['53/tcp', '53/udp'] }}
+    ${rules} =    DNS rich rules
+    Should Be Empty    ${rules}
+
+Configure port 53 for any network
+    [Arguments]    ${value}
+    ${output}  ${rc} =    Configure module    "lets_encrypt":false,"dns_any_network":${value}
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
 
 DoT container is active
     ${rc} =    Execute Command

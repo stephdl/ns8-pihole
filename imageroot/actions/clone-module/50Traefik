@@ -8,12 +8,16 @@
 import agent
 import os
 
+# create-module already set these on the target, so core did not copy the source values
+source_env = agent.read_envfile("environment.clone-module")
+
 configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='configure-module', data={
     "lets_encrypt": os.environ["TRAEFIK_LETS_ENCRYPT"] == "True",
     "host": os.environ["TRAEFIK_HOST"],
     "http2https": os.environ["TRAEFIK_HTTP2HTTPS"] == "True",
     "recursive_resolution": os.getenv("RECURSIVE_RESOLUTION") == "True",
-    "dot_enabled": os.getenv("DOT_ENABLED") == "True",
+    "dot_enabled": source_env.get("DOT_ENABLED") == "True",
+    "dns_any_network": source_env.get("DNS_ANY_NETWORK") == "True",
     "webpassword": agent.read_envfile("password.env")["WEBPASSWORD"]
 })
 agent.assert_exp(configure_retval['exit_code'] == 0, "The configure-module subtask failed!")

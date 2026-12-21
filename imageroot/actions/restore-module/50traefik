@@ -19,6 +19,7 @@ configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='conf
     "http2https": renv["TRAEFIK_HTTP2HTTPS"] == "True",
     "recursive_resolution": renv.get("RECURSIVE_RESOLUTION", "False") == "True",
     "dot_enabled": renv.get("DOT_ENABLED", "False") == "True",
+    "dns_any_network": renv.get("DNS_ANY_NETWORK", "False") == "True",
     "webpassword": agent.read_envfile("password.env")["WEBPASSWORD"]
 })
 agent.assert_exp(configure_retval['exit_code'] == 0, "The configure-module subtask failed!")

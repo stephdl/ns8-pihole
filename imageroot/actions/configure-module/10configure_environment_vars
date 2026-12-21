@@ -29,6 +29,10 @@ if "recursive_resolution" in data:
 # Without the field the current choice is kept
 if "dot_enabled" in data:
     agent.set_env("DOT_ENABLED", "True" if data["dot_enabled"] else "False")
+# Without the field the current choice is kept
+if "dns_any_network" in data:
+    agent.set_env("DNS_ANY_NETWORK", "True" if data["dns_any_network"] else "False")
+
 dot_enabled = data.get("dot_enabled", os.getenv("DOT_ENABLED") == "True")
 # Expanded unquoted by pihole.service, an empty value publishes nothing
 agent.set_env("DOT_PUBLISH", "-p 853:853/tcp" if dot_enabled else "")
