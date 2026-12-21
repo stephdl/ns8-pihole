@@ -94,6 +94,95 @@ If your network gives IPv6 addresses, the router may also hand out an IPv6 DNS s
 can then ask it instead of Pi-hole. Turn off the IPv6 DNS server of the router, or set it to the
 IPv6 address of the node.
 
+## DNS over TLS
+
+Use DNS over TLS (DoT) for devices that leave the local network, such as phones on mobile data or
+laptops on other networks. The queries are encrypted and reach Pi-hole on port 853. The
+administrator must turn it on first. See
+[DNS over TLS](admin-guide.md#dns-over-tls) in the admin guide.
+
+Always use the host name of the module, for example `pihole.example.org`, never an IP address.
+The device checks the certificate, and the certificate is issued for the name.
+
+### Android
+
+Android 9 and later has Private DNS. Open the network settings, find **Private DNS**, choose
+**Private DNS provider hostname**, and type the host name. The menu names change from one vendor
+to another. On many phones it is under **Settings > Network and internet**.
+
+### iOS and macOS
+
+There is no plain setting for DoT. Use a configuration profile with a DNS settings payload. Save
+this as `pihole.mobileconfig`, and replace the host name and the UUIDs:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadVersion</key><integer>1</integer>
+  <key>PayloadIdentifier</key><string>org.example.pihole.dot</string>
+  <key>PayloadUUID</key><string>11111111-1111-4111-8111-111111111111</string>
+  <key>PayloadDisplayName</key><string>Pi-hole DNS over TLS</string>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key><string>com.apple.dnsSettings.managed</string>
+      <key>PayloadVersion</key><integer>1</integer>
+      <key>PayloadIdentifier</key><string>org.example.pihole.dot.settings</string>
+      <key>PayloadUUID</key><string>22222222-2222-4222-8222-222222222222</string>
+      <key>PayloadDisplayName</key><string>Pi-hole</string>
+      <key>DNSSettings</key>
+      <dict>
+        <key>DNSProtocol</key><string>TLS</string>
+        <key>ServerName</key><string>pihole.example.org</string>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>
+```
+
+Send the file to the device. On iOS, install it in **Settings**, under **Profile Downloaded**.
+On macOS, open the file, then install it from the profile settings of **System Settings**.
+
+### Linux with systemd-resolved
+
+In `/etc/systemd/resolved.conf`, or in a drop-in file, set the address and the host name
+after the `#`:
+
+```ini
+[Resolve]
+DNS=203.0.113.10#pihole.example.org
+DNSOverTLS=yes
+```
+
+Then restart the resolver:
+
+```sh
+sudo systemctl restart systemd-resolved
+```
+
+Outside the local network, the address must be the public address of the node.
+
+### Windows
+
+Windows 11 has DoT support only in recent builds, and it is not stable across versions. Do not
+rely on it. Use another device or the router for Windows computers.
+
+### Check DNS over TLS
+
+Ask a name with a tool that speaks DoT. `kdig` comes with the `knot-dnsutils` package:
+
+```sh
+kdig +tls @pihole.example.org example.com
+```
+
+You get an answer. The query shows in the **Query Log** of the Pi-hole web admin, with the client
+`127.0.0.1` for every DoT device. See the
+[limits](admin-guide.md#dns-over-tls) in the admin guide.
+
 ## Check it works
 
 From the device, ask a name that Pi-hole blocks:
