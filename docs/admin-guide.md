@@ -37,7 +37,8 @@ api-cli run module/pihole1/configure-module --data - <<EOF
   "lets_encrypt": false,
   "webpassword": "Choose,a-Pass1",
   "recursive_resolution": true,
-  "dot_enabled": false
+  "dot_enabled": false,
+  "dns_any_network": false
 }
 EOF
 ```
@@ -58,6 +59,9 @@ EOF
 - `dot_enabled`: answer DNS over TLS on port 853 (true/false). Needs `lets_encrypt` true, or a
   certificate uploaded to Traefik for `host`. Leave it out to keep the current choice. See
   [DNS over TLS](#dns-over-tls).
+- `dns_any_network`: answer DNS on port 53 from any network, as a public resolver (true/false).
+  Off by default: only private networks can query port 53. Leave it out to keep the current
+  choice. See [Security of port 53](#security-of-port-53).
 
 Saving restarts Pi-hole. DNS answers stop for a few seconds.
 
@@ -150,8 +154,9 @@ Port 853 serves the certificate of the host name of the Settings page, the same 
 admin. Point the DoT clients to this name. When Traefik renews or replaces the certificate, port
 853 follows it.
 
-When the option is on, the module opens 853/tcp in the node firewall. Turn it off to close it.
-Port 53 stays open in both cases.
+When the option is on, the module opens 853/tcp in the node firewall to every network. Turn it
+off to close it. The port 53 option of [Security of port 53](#security-of-port-53) does not
+change 853.
 
 A small TLS proxy in the pod receives the DoT queries and passes them to Pi-hole, so the block
 lists still apply. Pi-hole sees every DoT query coming from `127.0.0.1`:
@@ -178,18 +183,33 @@ router, and make it give the node address as DNS server. The steps are in the
 
 ```mermaid
 flowchart LR
-    L["LAN devices"] -- "53" --> N["NS8 node<br/>port 53 open"]
-    I["Internet"] -- "53" --> R{"Router or<br/>provider firewall"}
-    R -- "blocked" --> X["no answer"]
-    R -. "if forwarded or<br/>public node" .-> N
+    L["Private networks"] -- "53" --> N["NS8 node<br/>port 53"]
+    I["Internet"] -- "53" --> F{"Answer DNS on port 53<br/>from any network"}
+    F -- "off (default)" --> X["dropped by the<br/>node firewall"]
+    F -. "on" .-> N
 ```
 
-The module opens port 53, TCP and UDP, in the public zone of the node firewall. On a node with a
-public address, Pi-hole then answers anyone on the Internet. An open resolver gets abused for
-attacks on other people.
+By default the node firewall accepts port 53, TCP and UDP, only from private networks:
 
-On such a node, block port 53 from the Internet in the firewall of your provider, or keep Pi-hole
-on a node of the LAN only. Never forward port 53 from your router to the node.
+- IPv4: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, and `100.64.0.0/10` (carrier-grade NAT,
+  Tailscale).
+- IPv6: `fc00::/7` (unique local) and `fe80::/10` (link local).
+
+The module adds one firewall rich rule per network and protocol, 12 rules in all, in the default
+zone. Check them with `firewall-cmd --list-rich-rules`. A query from any other address gets no
+answer, so a node with a public address is not an open resolver.
+
+The **Answer DNS on port 53 from any network** option of the Settings page, `dns_any_network` in
+`configure-module`, opens port 53 to every address. The module then puts 53/tcp and 53/udp in its
+public service, named after the instance, and removes the rich rules. Pi-hole becomes a public
+resolver. An open resolver gets abused for attacks on other people. Turn it on only when the
+clients are outside these networks, for example a LAN on public addresses, and block port 53 from
+the Internet in the firewall of your provider.
+
+Each save of the Settings page applies the rules again. When the option is off and DNS over TLS
+is off, the module public service has no port left and the module deletes it:
+`firewall-cmd --info-service=pihole1` then fails. The rules live in the default zone only. An
+interface in another custom zone does not get them.
 
 ## Backup, restore and clone
 
@@ -198,13 +218,20 @@ the web password. The settings of the module come with it. The `unbound` volume 
 backup: it holds only the DNSSEC trust anchor, which Unbound rebuilds.
 
 A restore runs `configure-module` again with the saved host, Let's Encrypt, redirection and
-recursive resolution, and the saved password. A backup taken before the recursive resolution
-option restores with the option off. A clone does the same on the target node, which must have port 53 free.
+recursive resolution, DNS over TLS and port 53 choices, and the saved password. A backup taken
+before the recursive resolution option restores with the option off. A backup taken before the
+port 53 option restores with port 53 limited to private networks. A clone keeps the host, Let's
+Encrypt, redirection, DNS over TLS and port 53 choices of the source, and its password. The
+target node must have port 53 free.
 
 ## Update
 
 An update restarts Pi-hole and Unbound on the new images. The Pi-hole image tag, the Alpine base
 and the Unbound version are pinned in `build-images.sh` and Renovate follows them.
+
+The update to the version with the port 53 option limits port 53 to private networks, without a
+save of the Settings page. A Pi-hole that answered clients outside these networks stops answering
+them. Turn on **Answer DNS on port 53 from any network** to open it again.
 
 ## Uninstall
 
@@ -212,7 +239,7 @@ and the Unbound version are pinned in `build-images.sh` and Renovate follows the
 remove-module --no-preserve pihole1
 ```
 
-The module closes port 53 and removes its route. Point your devices to another DNS server first,
+The module closes port 53, removes its firewall rules and removes its route. Point your devices to another DNS server first,
 or they lose name resolution.
 
 ## Troubleshooting
