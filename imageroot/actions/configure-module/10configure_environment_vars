@@ -15,3 +15,7 @@ data = json.load(sys.stdin)
 # Without a new password the current one is kept
 if data.get("webpassword"):
     agent.write_envfile("password.env", {"WEBPASSWORD": data["webpassword"]})
+
+# Without the field the current choice is kept
+if "recursive_resolution" in data:
+    agent.set_env("RECURSIVE_RESOLUTION", "True" if data["recursive_resolution"] else "False")

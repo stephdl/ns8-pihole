@@ -8,7 +8,8 @@
             "host": "pihole.domain.org",
             "http2https": true,
             "lets_encrypt": true,
-            "webpassword": "password"
+            "webpassword": "password",
+            "recursive_resolution": true
         }
     ],
     "type": "object",
@@ -38,6 +39,11 @@
             "type": "string",
             "title": "Web password",
             "description": "Password of the web interface. Required the first time. Omit it to keep the current one."
+        },
+        "recursive_resolution": {
+            "type": "boolean",
+            "title": "Recursive resolution",
+            "description": "Resolve names with the Unbound recursive resolver of the module, without a public resolver. Omit it to keep the current choice."
         }
     }
 }

@@ -7,7 +7,8 @@
         {
             "host": "pihole.domain.org",
             "http2https": true,
-            "lets_encrypt": true
+            "lets_encrypt": true,
+            "recursive_resolution": true
         }
     ],
     "type": "object",
@@ -31,6 +32,11 @@
             "type": "boolean",
             "title": "HTTP to HTTPS redirection",
             "description": "Redirect all the HTTP requests to HTTPS"
+        },
+        "recursive_resolution": {
+            "type": "boolean",
+            "title": "Recursive resolution",
+            "description": "Names are resolved with the Unbound recursive resolver of the module"
         }
     }
 }

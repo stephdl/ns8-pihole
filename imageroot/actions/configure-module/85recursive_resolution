@@ -1,0 +1,48 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+set -e
+
+# Redirect any output to the journal (stderr)
+exec 1>&2
+
+# When off, the upstream servers set in the Pi-hole web admin are left alone
+if [[ "${RECURSIVE_RESOLUTION}" != "True" ]]; then
+    exit 0
+fi
+
+# Wait for the FTL daemon to answer DNS. start.sh writes its own defaults, the upstream
+# included, with short pihole-FTL calls before it starts the daemon, so pidof is not enough.
+ftl_ready=0
+deadline=$((SECONDS + 120))
+while (( SECONDS < deadline )); do
+    if podman exec pihole-app dig +time=1 +tries=1 @127.0.0.1 pi.hole >/dev/null 2>&1; then
+        ftl_ready=1
+        break
+    fi
+    sleep 1
+done
+if [[ "${ftl_ready}" -ne 1 ]]; then
+    echo "Recursive resolution not applied: pihole-FTL did not answer DNS within 120 seconds"
+    exit 1
+fi
+
+ftl_config() {
+    podman exec --user pihole pihole-app pihole-FTL --config "$@"
+}
+
+# Set with pihole-FTL, not FTLCONF_ variables, so the field stays editable in the web admin.
+# Unbound validates DNSSEC, so a second validation in Pi-hole is not needed.
+ftl_config dns.upstreams '["127.0.0.1#5335"]'
+ftl_config dns.dnssec false
+
+upstreams=$(ftl_config dns.upstreams)
+dnssec=$(ftl_config dns.dnssec)
+if [[ "${upstreams}" != '[ 127.0.0.1#5335 ]' || "${dnssec}" != "false" ]]; then
+    echo "Recursive resolution not applied: dns.upstreams=${upstreams} dns.dnssec=${dnssec}"
+    exit 1
+fi
