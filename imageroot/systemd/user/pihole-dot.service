@@ -1,0 +1,37 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# DNS over TLS on 853, forwarded to Pi-hole on 127.0.0.1:53/tcp.
+# Enabled by configure-module only when DOT_ENABLED is True.
+
+[Unit]
+Description=Podman  pihole-dot.service
+BindsTo=pihole.service
+After=pihole.service get-certificate.service
+Wants=get-certificate.service
+# Skip the unit, without a failure or a restart loop, when the certificate is missing
+ConditionPathExists=%S/state/tls-certs/server.pem
+ConditionPathExists=%S/state/tls-certs/server.key
+
+[Service]
+Environment=PODMAN_SYSTEMD_UNIT=%n
+EnvironmentFile=%S/state/environment
+WorkingDirectory=%S/state
+Restart=always
+TimeoutStopSec=70
+ExecStartPre=/bin/rm -f %t/pihole-dot.pid %t/pihole-dot.ctr-id
+ExecStart=/usr/bin/podman run --conmon-pidfile %t/pihole-dot.pid \
+    --cidfile %t/pihole-dot.ctr-id --cgroups=no-conmon \
+    --pod-id-file %t/pihole.pod-id --replace -d --name pihole-dot \
+    --volume ./tls-certs:/etc/stunnel/tls:ro,z \
+    ${PIHOLE_DOT_IMAGE}
+ExecStop=/usr/bin/podman stop --ignore --cidfile %t/pihole-dot.ctr-id -t 10
+SyslogIdentifier=%u
+ExecStopPost=/usr/bin/podman rm --ignore -f --cidfile %t/pihole-dot.ctr-id
+PIDFile=%t/pihole-dot.pid
+Type=forking
+
+[Install]
+WantedBy=pihole.service

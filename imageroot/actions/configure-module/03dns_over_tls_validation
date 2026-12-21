@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import os
+import sys
+import json
+import errno
+import socket
+import agent
+
+agent.set_weight(os.path.basename(__file__), 0) # Validation step, no task progress at all
+
+def is_dot_port_bound():
+    """True only when another process holds 0.0.0.0:853. Any other bind error is not reported."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    # Ignore sockets left in TIME_WAIT, only a listener must count
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        s.bind(('0.0.0.0', 853))
+        return False
+    except OSError as ex:
+        return ex.errno == errno.EADDRINUSE
+    finally:
+        s.close()
+
+data = json.load(sys.stdin)
+
+# Without the field the current choice is kept, so it is checked too
+if "dot_enabled" in data:
+    dot_enabled = data["dot_enabled"]
+else:
+    dot_enabled = os.getenv("DOT_ENABLED") == "True"
+
+# DoT clients reject the self-signed fallback certificate
+if dot_enabled and not data.get("lets_encrypt", False):
+    agent.set_status('validation-failed')
+    json.dump([{'field': 'dot_enabled', 'parameter': 'dot_enabled', 'value': dot_enabled, 'error': 'dot_requires_lets_encrypt'}], fp=sys.stdout)
+    sys.exit(2)
+
+# Skipped when DoT is already on, our own pod holds 853 then
+if dot_enabled and os.getenv("DOT_ENABLED") != "True" and is_dot_port_bound():
+    agent.set_status('validation-failed')
+    json.dump([{'field': 'dot_enabled', 'parameter': 'dot_enabled', 'value': dot_enabled, 'error': 'dot_port_in_use'}], fp=sys.stdout)
+    sys.exit(2)

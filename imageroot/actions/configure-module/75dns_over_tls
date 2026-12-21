@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import os
+import agent
+
+dot_enabled = os.getenv("DOT_ENABLED") == "True"
+
+ports = ["53/tcp", "53/udp"]
+if dot_enabled:
+    ports.append("853/tcp")
+# replace_ports also removes 853 when DoT is turned off
+agent.assert_exp(agent.add_public_service(os.environ['MODULE_ID'], ports, replace_ports=True))
+
+# WantedBy=pihole.service, so an enabled unit starts with the pod
+if dot_enabled:
+    proc = agent.run_helper('systemctl', '--user', 'enable', 'pihole-dot.service')
+else:
+    proc = agent.run_helper('systemctl', '--user', 'disable', '--now', 'pihole-dot.service')
+agent.assert_exp(proc.returncode == 0)

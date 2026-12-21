@@ -23,4 +23,7 @@ for evar in [
 # A backup older than recursive resolution kept its own upstream servers
 agent.set_env("RECURSIVE_RESOLUTION", original_environment.get("RECURSIVE_RESOLUTION", "False"))
 
+# A backup older than DNS over TLS had it off
+agent.set_env("DOT_ENABLED", original_environment.get("DOT_ENABLED", "False"))
+
 agent.dump_env()

@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import os
+import agent
+
+# An install older than DNS over TLS keeps it off
+if os.getenv("DOT_ENABLED") is None:
+    agent.set_env("DOT_ENABLED", "False")
+    agent.set_env("DOT_PUBLISH", "")
+    agent.dump_env()
