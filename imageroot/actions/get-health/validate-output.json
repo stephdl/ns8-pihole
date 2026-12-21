@@ -1,0 +1,54 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Get pihole health",
+    "$id": "http://nethserver.org/json-schema/task/output/pihole/get-health",
+    "description": "State and health check of the containers of the pihole pod. A part that cannot be read is null.",
+    "examples": [
+        {
+            "pihole_app": {"state": "running", "running": true, "health": null},
+            "pihole_unbound": {"state": "running", "running": true, "health": "healthy"},
+            "infra": {"state": "running", "running": true, "health": null}
+        },
+        {
+            "pihole_app": {"state": "running", "running": true, "health": null},
+            "pihole_unbound": null,
+            "infra": {"state": "running", "running": true, "health": null}
+        }
+    ],
+    "type": "object",
+    "required": [
+        "pihole_app",
+        "pihole_unbound",
+        "infra"
+    ],
+    "definitions": {
+        "container": {
+            "oneOf": [
+                {"type": "null"},
+                {
+                    "type": "object",
+                    "required": ["state", "running", "health"],
+                    "properties": {
+                        "state": {
+                            "type": "string",
+                            "description": "Podman state of the container, like running or exited"
+                        },
+                        "running": {
+                            "type": "boolean",
+                            "description": "True when the container is running"
+                        },
+                        "health": {
+                            "type": ["string", "null"],
+                            "description": "Health check status, null when the container has no health check"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "properties": {
+        "pihole_app": {"$ref": "#/definitions/container"},
+        "pihole_unbound": {"$ref": "#/definitions/container"},
+        "infra": {"$ref": "#/definitions/container"}
+    }
+}

@@ -19,8 +19,9 @@
   ],
   "docs": {
     "documentation_url": "https://docs.pi-hole.net/",
-    "bug_url": "https://github.com/stephdl/dev",
+    "bug_url": "https://github.com/stephdl/ns8-pihole/issues",
     "code_url": "https://github.com/stephdl/ns8-pihole"
   },
+  "upstream_name": "Pi-hole and Unbound versions set automatically",
   "source": "ghcr.io/stephdl/pihole"
 }

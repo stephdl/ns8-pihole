@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+#
+# Read the state and the health check of the containers of the pod.
+# Always exit 0: a part that cannot be read is null.
+#
+
+import sys
+import json
+import subprocess
+
+
+def podman_inspect(kind, name):
+    """Return the inspect dict of a container or pod, or None."""
+    try:
+        proc = subprocess.run(
+            ["podman", kind, "inspect", name],
+            capture_output=True, text=True, timeout=10,
+        )
+        if proc.returncode != 0:
+            print(f"podman {kind} inspect {name} failed: {proc.stderr.strip()}", file=sys.stderr)
+            return None
+        data = json.loads(proc.stdout)
+        # podman 4 returns an object, podman 5 a list of one
+        if isinstance(data, list):
+            data = data[0]
+        return data
+    except Exception as ex:
+        print(f"podman {kind} inspect {name} failed: {ex}", file=sys.stderr)
+        return None
+
+
+def container_health(name):
+    """Return state, running and health of a container, or None."""
+    info = podman_inspect("container", name)
+    if not info:
+        return None
+    try:
+        state = info["State"]
+        # Older podman names the key Healthcheck
+        check = state.get("Health") or state.get("Healthcheck") or {}
+        return {
+            "state": str(state.get("Status", "")),
+            "running": bool(state.get("Running", False)),
+            "health": check.get("Status") or None,
+        }
+    except Exception as ex:
+        print(f"cannot read the state of {name}: {ex}", file=sys.stderr)
+        return None
+
+
+def infra_container_id():
+    pod = podman_inspect("pod", "pihole")
+    if not pod:
+        return None
+    return pod.get("InfraContainerID") or None
+
+
+infra_id = infra_container_id()
+
+result = {
+    "pihole_app": container_health("pihole-app"),
+    "pihole_unbound": container_health("pihole-unbound"),
+    "infra": container_health(infra_id) if infra_id else None,
+}
+
+json.dump(result, fp=sys.stdout)

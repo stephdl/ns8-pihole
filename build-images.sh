@@ -17,6 +17,9 @@ reponame="pihole"
 # Node.js 25+ no longer ships Corepack, install it from npm
 # renovate: datasource=npm packageName=corepack
 corepack_version=0.37.0
+# Pi-hole image, pulled by the module at install time
+# renovate: datasource=docker packageName=docker.io/pihole/pihole
+pihole_version=2026.11.0
 # Base image of the Unbound recursive resolver
 # renovate: datasource=docker packageName=docker.io/library/alpine
 alpine_version=3.25.1
@@ -34,6 +37,16 @@ if ! buildah containers --format "{{.ContainerName}}" | grep -q nodebuilder-piho
     buildah run nodebuilder-pihole sh -c "npm install -g corepack@${corepack_version} && corepack enable"
 fi
 
+# Write the versions in metadata.json for the About page, put the file back on exit
+metadata_backup=$(mktemp)
+cp ui/public/metadata.json "${metadata_backup}"
+trap 'cp "${metadata_backup}" ui/public/metadata.json; rm -f "${metadata_backup}"' EXIT
+metadata_tmp=$(mktemp)
+jq --arg p "${pihole_version}" --arg u "${unbound_version}" \
+    '.upstream_name = "Pi-hole \($p), Unbound \($u)"' \
+    ui/public/metadata.json > "${metadata_tmp}"
+mv "${metadata_tmp}" ui/public/metadata.json
+
 echo "Build static UI files with node..."
 buildah run \
     --workingdir=/usr/src/ui \
@@ -50,7 +63,7 @@ buildah config --entrypoint=/ \
     --label="org.nethserver.max-per-node=1" \
     --label="org.nethserver.tcp-ports-demand=1" \
     --label="org.nethserver.rootfull=0" \
-    --label="org.nethserver.images=docker.io/pihole/pihole:2026.11.0 ${repobase}/pihole-unbound:${IMAGETAG:-latest}" \
+    --label="org.nethserver.images=docker.io/pihole/pihole:${pihole_version} ${repobase}/pihole-unbound:${IMAGETAG:-latest}" \
     --label="org.nethserver.min-core=3.20.1" \
     "${container}"
 # Commit the image
