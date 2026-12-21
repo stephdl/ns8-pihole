@@ -6,6 +6,7 @@
 #
 
 import json
+import os
 import sys
 import agent
 
@@ -15,6 +16,11 @@ data = json.load(sys.stdin)
 # Without a new password the current one is kept
 if data.get("webpassword"):
     agent.write_envfile("password.env", {"WEBPASSWORD": data["webpassword"]})
+
+# Last value applied by step 85. Step 85 compares it with the new value to detect the on to off switch.
+# When missing (restore, clone, old install), the current value is used, so there is no switch.
+if "RECURSIVE_RESOLUTION_PREVIOUS" not in os.environ:
+    agent.set_env("RECURSIVE_RESOLUTION_PREVIOUS", os.getenv("RECURSIVE_RESOLUTION", "False"))
 
 # Without the field the current choice is kept
 if "recursive_resolution" in data:
