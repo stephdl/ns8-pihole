@@ -74,7 +74,7 @@ denied domains, the upstream DNS servers, the local DNS records and the query lo
 ## Upstream DNS servers
 
 Pi-hole sends the allowed names to upstream DNS servers. The **Recursive resolution** option of
-the Settings page chooses them.
+the Settings page chooses them. The details are in [recursive DNS](recursive-dns.md).
 
 ### Recursive resolution on
 

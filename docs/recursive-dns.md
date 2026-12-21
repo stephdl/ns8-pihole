@@ -1,0 +1,329 @@
+# Recursive DNS
+
+What Pi-hole does with the **Recursive resolution** option. The page has three parts, one per
+reader:
+
+- [For the devices](#for-the-devices): whoever sets up the network and uses it.
+- [For the administrator](#for-the-administrator): whoever runs the module on NS8.
+- [Inside the module](#inside-the-module): whoever reads or changes the code.
+
+The examples use the instance `pihole1` and the node address `192.168.1.10`.
+
+## For the devices
+
+Pi-hole does not know the address of every name on the Internet. For each name it does not block,
+it asks another server. With recursive resolution on, that server is Unbound, a resolver that runs
+next to Pi-hole on the same node. Unbound finds the answer itself, from the servers that own each
+domain. No public resolver, like Google or Cloudflare, sees the names your devices ask.
+
+```mermaid
+sequenceDiagram
+    participant D as Device
+    participant P as Pi-hole 192.168.1.10
+    participant U as Unbound, on the same node
+    participant I as DNS servers of the Internet
+    D->>P: what is ads.example.net?
+    P-->>D: 0.0.0.0, blocked
+    D->>P: what is example.org?
+    P->>U: what is example.org?
+    U->>I: asks the servers that own example.org
+    I-->>U: 93.184.215.14
+    U-->>P: 93.184.215.14
+    P-->>D: 93.184.215.14
+```
+
+Nothing changes on the devices. They keep `192.168.1.10` as DNS server, and the blocked names
+still answer `0.0.0.0`. The setup of the router and the devices is in the
+[client guide](client-guide.md).
+
+You may notice two things:
+
+- The first visit to a site nobody on the network has visited can take a fraction of a second
+  more. Unbound must ask several servers. The next visits come from its cache.
+- Unbound checks the signatures of the domains that sign their DNS, called DNSSEC. When a
+  signature is wrong, the name does not resolve at all, while it may work on another network. The
+  device shows an error like "server not found". Tell the administrator the name and the time.
+
+## For the administrator
+
+### What the option changes
+
+```mermaid
+flowchart LR
+    P["Pi-hole"]
+    subgraph On["Recursive resolution on"]
+        UB["Unbound<br/>127.0.0.1 port 5335"] --> RT["root servers"] --> TLD["servers of .org, .com..."] --> AU["servers of the domain"]
+    end
+    subgraph Off["Recursive resolution off"]
+        UP["upstream servers set<br/>in the web admin"]
+    end
+    P -- "on" --> UB
+    P -- "off" --> UP
+```
+
+With the option on, Pi-hole sends every name it does not block and does not know to Unbound, and
+only to Unbound. There is no fallback to a public resolver. If Unbound cannot resolve, the devices
+get no answer.
+
+With the option off, Pi-hole uses the upstream servers set in the web admin,
+**Settings > DNS**. The module does not touch them.
+
+A new install has the option on. An install updated from a version without the option has it off,
+so it keeps its upstream servers.
+
+### Turn it on or off
+
+In the Settings page, switch **Recursive resolution** and save. Or:
+
+```sh
+api-cli run module/pihole1/configure-module --data - <<EOF
+{
+  "host": "pihole.example.org",
+  "http2https": true,
+  "lets_encrypt": false,
+  "recursive_resolution": true
+}
+EOF
+```
+
+Saving restarts Pi-hole and Unbound. DNS answers stop for a few seconds.
+
+```mermaid
+flowchart TD
+    S["Save the Settings page"] --> Q{"Recursive resolution?"}
+    Q -- "on" --> W["upstream set to 127.0.0.1#35;5335<br/>Pi-hole DNSSEC check off"]
+    Q -- "off" --> K["upstream servers left<br/>as set in the web admin"]
+    W --> E["an upstream changed in the web admin<br/>is replaced at the next save"]
+```
+
+**Each save with the option on replaces the upstream servers.** If you set your own servers in the
+web admin while the option is on, the next save of the Settings page puts Unbound back. To keep
+your own servers, turn the option off first.
+
+Pi-hole does not check DNSSEC itself while the option is on. Unbound does it, and a second check
+would only cost time.
+
+### What the node needs
+
+Unbound talks to the DNS servers of the Internet from the node. The node must reach any address
+on port 53, UDP and TCP, over IPv4. Unbound does not use IPv6 to reach them. TCP is needed for the
+large answers, which Unbound does not send over UDP to avoid fragmented packets.
+
+No new port is open on the node. Unbound listens only on `127.0.0.1:5335`, inside the pod of
+Pi-hole.
+
+### Privacy, and what it does not hide
+
+No single company sees all your queries any more. But Unbound sends them in clear on port 53. Your
+Internet provider can still read them, and each server sees the part of the name it owns. Unbound
+sends only the part each server needs: the root servers see `.org`, not `www.example.org`.
+
+### Names that resolve to private addresses
+
+Unbound drops the answers of Internet domains that point to a private address, like
+`192.168.x.x` or `10.x.x.x`. This protects the LAN against an attack called DNS rebinding. If one
+of your public domains points to a LAN address on purpose, set it as a local DNS record in the
+Pi-hole web admin, **Settings > Local DNS Records**. Pi-hole answers its local records itself,
+before it asks Unbound.
+
+### Start without Internet
+
+When the node starts without Internet, Unbound logs
+`WARNING: trust anchor refresh failed, Unbound keeps the stored anchor` and starts anyway. A health
+check asks the root zone every 30 seconds. After 3 failures, podman restarts Unbound. Resolution
+comes back alone within about two minutes after the link is back.
+
+```mermaid
+sequenceDiagram
+    participant H as podman health check
+    participant U as Unbound
+    Note over H,U: node starts, no Internet
+    U->>U: keeps the stored trust anchor
+    loop every 30 seconds, after a 60 seconds grace time
+        H->>U: root zone SOA, with DNSSEC
+        U-->>H: no answer
+    end
+    H->>U: 3 failures, restart
+    Note over H,U: Internet is back
+    H->>U: root zone SOA, with DNSSEC
+    U-->>H: rcode NOERROR, healthy
+```
+
+### Check it
+
+Ask Unbound directly:
+
+```sh
+runagent -m pihole1 podman exec pihole-unbound drill -D -p 5335 . SOA @127.0.0.1
+```
+
+The answer shows `rcode: NOERROR`. Check the upstream of Pi-hole:
+
+```sh
+runagent -m pihole1 podman exec --user pihole pihole-app pihole-FTL --config dns.upstreams
+```
+
+The answer is `[ 127.0.0.1#5335 ]` while the option is on.
+
+Show the health of Unbound and its logs:
+
+```sh
+runagent -m pihole1 podman ps
+journalctl -t pihole1 -f
+```
+
+A name fails on Pi-hole but works on a public resolver: check whether its DNSSEC is broken.
+
+```sh
+runagent -m pihole1 podman exec pihole-unbound drill -D -p 5335 example.org @127.0.0.1
+```
+
+`rcode: SERVFAIL` here, and an answer from a public resolver, mean Unbound rejects the signature.
+The owner of the domain must fix it. Until then, turn the option off if the name is needed.
+
+### Backup, restore and update
+
+The choice is saved with the module settings and comes back with a restore or a clone. A backup
+taken before the option existed restores with the option off. The `unbound` volume is not in the
+backup: it holds only the DNSSEC trust anchor, which Unbound rebuilds.
+
+## Inside the module
+
+### Containers
+
+```mermaid
+flowchart LR
+    subgraph Pod["pod pihole, one network namespace"]
+        P["pihole-app<br/>pihole-FTL :53"]
+        U["pihole-unbound<br/>Unbound 127.0.0.1:5335"]
+    end
+    V1[("volume etc<br/>pihole.toml")]
+    V2[("volume unbound<br/>root.key")]
+    P -- "dns.upstreams" --> U
+    P --- V1
+    U --- V2
+    U -- "53 UDP and TCP, IPv4" --> I["root, TLD and<br/>authoritative servers"]
+```
+
+`pihole-unbound` is built in `build-images.sh` from Alpine, with the `unbound` and `drill`
+packages. `unbound/unbound.conf` and `unbound/entrypoint.sh` come from the repository. The Alpine
+and Unbound versions are pinned there, and Renovate follows them.
+
+Both containers share the network namespace of the pod. Pi-hole reaches Unbound on `127.0.0.1`,
+and the pod publishes no port for it.
+
+### One resolution
+
+Pi-hole answers the blocked names and its local records itself. For the rest, it asks its cache,
+then Unbound. Unbound asks its own cache, then walks the tree from the root.
+
+```mermaid
+sequenceDiagram
+    participant P as pihole-FTL
+    participant U as Unbound
+    participant R as root server
+    participant T as .org server
+    participant A as example.org server
+    P->>U: www.example.org A
+    Note over U: cache miss
+    U->>R: org NS, QNAME minimised
+    R-->>U: .org servers + DS of org, signed
+    U->>T: example.org NS
+    T-->>U: example.org servers + DS of example.org, signed
+    U->>A: www.example.org A
+    A-->>U: 93.184.215.14 + RRSIG
+    Note over U: checks the chain of signatures up to root.key
+    U-->>P: 93.184.215.14, AD bit set
+    Note over U: a bad signature gives SERVFAIL instead
+```
+
+The settings of `unbound.conf` behind it:
+
+| Setting | Why |
+| --- | --- |
+| `interface: 127.0.0.1@5335`, `access-control: 127.0.0.0/8 allow` | only Pi-hole, in the pod, can ask |
+| no `forward-zone` | Unbound resolves alone, with no public resolver behind it |
+| `do-ip6: no` | the node may have no IPv6 route to the Internet |
+| `qname-minimisation: yes` | each server sees only the labels it needs |
+| `harden-glue`, `harden-dnssec-stripped` | drop out-of-zone glue, and answers whose signatures were removed |
+| `edns-buffer-size: 1232` | no fragmented UDP, large answers go over TCP |
+| `prefetch: yes` | popular names are refreshed before their cache entry expires |
+| `private-address: ...` | answers pointing to private ranges are dropped, against DNS rebinding |
+| `auto-trust-anchor-file` | the root key is kept up to date in the `unbound` volume (RFC 5011) |
+| `infra-host-ttl: 60`, `infra-keep-probing: yes`, `val-bogus-ttl: 30` | short timers, so Unbound recovers fast after a start without Internet |
+
+### Start
+
+```mermaid
+sequenceDiagram
+    participant S as pihole.service
+    participant UB as pihole-unbound.service
+    participant E as entrypoint.sh
+    participant APP as pihole-app.service
+    S->>S: podman pod create, publish 53 and TCP_PORT
+    S->>UB: start
+    UB->>E: podman run, health check set
+    E->>E: copy the image anchor to the volume, if empty
+    E->>E: unbound-anchor, 20 seconds limit
+    Note over E: on failure, prints the WARNING and goes on
+    E->>E: exec unbound -d
+    S->>APP: start, after pihole-unbound
+```
+
+`pihole.service` requires both container units. `pihole-unbound.service` starts before
+`pihole-app.service`, so Pi-hole has its upstream when it answers the first query.
+
+`unbound-anchor` exits 1 when it updated the anchor, which is a success. A failure can exit 0 and
+shows only in the verbose output, so the entrypoint also greps it for `fail` or `error`.
+
+The health check runs `drill -D -p 5335 . SOA @127.0.0.1` and wants `rcode: NOERROR`. It starts
+after 60 seconds, runs every 30 seconds with a 10 seconds timeout, and restarts the container
+after 3 failures (`--health-on-failure restart`).
+
+### Setting the Pi-hole upstream
+
+The choice lives in the module environment as `RECURSIVE_RESOLUTION`, `True` or `False`.
+
+```mermaid
+flowchart TD
+    C["create-module/20recursive_resolution"] -- "True" --> ENV[("RECURSIVE_RESOLUTION")]
+    UPD["update-module.d/10recursive_resolution<br/>only when missing"] -- "False" --> ENV
+    CFG["configure-module/10configure_environment_vars<br/>only when recursive_resolution is sent"] -- "True or False" --> ENV
+    RST["restore-module/06copyenv"] -- "saved value, else False" --> ENV
+    CL["clone-module/50Traefik"] -- "value of the source" --> CFG
+    ENV --> R85["configure-module/85recursive_resolution"]
+    ENV --> GC["get-configuration"]
+```
+
+`configure-module/85recursive_resolution` runs after the restart of the pod. When the value is not
+`True`, it exits and changes nothing. Otherwise:
+
+```mermaid
+flowchart TD
+    A["RECURSIVE_RESOLUTION is True"] --> W{"dig @127.0.0.1 pi.hole<br/>answers within 120 s?"}
+    W -- "no" --> F1["step fails"]
+    W -- "yes" --> S["pihole-FTL --config dns.upstreams<br/>pihole-FTL --config dns.dnssec false"]
+    S --> R{"read back:<br/>[ 127.0.0.1#35;5335 ] and false?"}
+    R -- "no" --> F2["step fails"]
+    R -- "yes" --> OK["done"]
+```
+
+The step waits for a DNS answer, not for the process. The `start.sh` of the Pi-hole image writes
+its own defaults, the upstream included, with short `pihole-FTL` calls before it starts the
+daemon. Writing too early would be overwritten.
+
+The upstream is written with `pihole-FTL --config`, not with a `FTLCONF_dns_upstreams` variable.
+A variable would make the field read-only in the web admin, also with the option off. The value is
+stored in `pihole.toml`, in the `etc` volume, so it survives restarts and updates without the
+step.
+
+### Tests
+
+`tests/pihole.robot` checks that:
+
+- port 5335 is not published on the node,
+- a new install has the option on, with `[ 127.0.0.1#5335 ]` as upstream and `dns.dnssec` false,
+- an updated install has the option off and keeps its upstream,
+- DNS answers again within 120 seconds after a start with outbound port 53 blocked,
+- turning the option off keeps an upstream set by hand,
+- the `unbound` volume is not in the backup.

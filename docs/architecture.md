@@ -89,6 +89,7 @@ pihole-FTL --config dns.dnssec false
 ```
 
 It reads both values back and fails if they differ. When it is `False`, the step changes nothing.
+The diagrams of a resolution, of the start and of this step are in [recursive DNS](recursive-dns.md).
 
 The web password goes through `state/password.env`, not through the module environment, so it
 does not land in Redis. The tests check it.

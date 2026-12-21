@@ -26,6 +26,8 @@ Pi-hole.
 - [Client guide](docs/client-guide.md): for whoever sets up the devices. Point the router or a
   computer to Pi-hole, check it works, and what to do when a site is blocked.
 - [Architecture](docs/architecture.md): containers, ports, files, backup and actions.
+- [Recursive DNS](docs/recursive-dns.md): what Pi-hole does with Unbound, for the devices, the
+  administrator and the code.
 
 ## Quick start
 
