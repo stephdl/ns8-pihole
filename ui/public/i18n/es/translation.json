@@ -22,7 +22,29 @@
     "pihole_webapp": "Aplicación web pihole",
     "not_configured": "No configurado",
     "open_webapp": "Abrir pihole",
-    "configure": "Configurar"
+    "configure": "Configurar",
+    "health_title": "Estado de salud",
+    "pihole_app": "Pi-hole",
+    "pihole_unbound": "Unbound",
+    "infra": "Pod",
+    "state_running": "En ejecución",
+    "state_not_running": "Detenido",
+    "state_unknown": "Desconocido",
+    "health_healthy": "saludable",
+    "health_unhealthy": "no saludable",
+    "health_starting": "iniciando",
+    "upstream_mode": "DNS ascendente",
+    "upstream_recursive": "Recursivo con Unbound",
+    "upstream_pihole": "Servidores ascendentes definidos en Pi-hole",
+    "dns_port": "Puerto DNS 53",
+    "dns_port_bound": "Escuchando",
+    "dns_port_not_bound": "No escucha",
+    "unbound_warning_title": "Unbound no está saludable",
+    "unbound_warning_description": "Unbound no se está ejecutando o aún no ha superado su comprobación de salud. Puede tardar hasta un minuto después de un inicio. La resolución recursiva no funciona hasta que Unbound esté saludable. Si esta advertencia persiste, revise los registros del sistema.",
+    "failed_services": "Servicios con fallos",
+    "all_services_running": "Todos los servicios se están ejecutando",
+    "search_images": "Buscar imágenes",
+    "search_volumes": "Buscar volúmenes"
   },
   "settings": {
     "title": "Configuraciones",
@@ -68,7 +90,8 @@
     "get-name": "Obtener nombre",
     "list-backup-repositories": "Listar repositorios de copias de seguridad",
     "list-backups": "Listar copias de seguridad",
-    "list-installed-modules": "Listar módulos instalados"
+    "list-installed-modules": "Listar módulos instalados",
+    "get-health": "Obtener estado de salud"
   },
   "error": {
     "error": "Error",

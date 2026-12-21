@@ -22,7 +22,29 @@
     "pihole_webapp": "تطبيق pihole",
     "not_configured": "غير مُكوّن",
     "open_webapp": "افتح pihole",
-    "configure": "إعداد"
+    "configure": "إعداد",
+    "health_title": "الحالة الصحية",
+    "pihole_app": "Pi-hole",
+    "pihole_unbound": "Unbound",
+    "infra": "Pod",
+    "state_running": "قيد التشغيل",
+    "state_not_running": "غير قيد التشغيل",
+    "state_unknown": "غير معروف",
+    "health_healthy": "سليم",
+    "health_unhealthy": "غير سليم",
+    "health_starting": "قيد البدء",
+    "upstream_mode": "DNS الأعلى",
+    "upstream_recursive": "تكراري مع Unbound",
+    "upstream_pihole": "خوادم المصدر المحددة في Pi-hole",
+    "dns_port": "منفذ DNS 53",
+    "dns_port_bound": "يستمع",
+    "dns_port_not_bound": "لا يستمع",
+    "unbound_warning_title": "Unbound غير سليم",
+    "unbound_warning_description": "Unbound غير قيد التشغيل أو لم يجتز فحص الصحة بعد. قد يستغرق ذلك حتى دقيقة بعد البدء. لا يعمل الحل التكراري حتى يصبح Unbound سليمًا. إذا استمر هذا التحذير، فتحقق من سجلات النظام.",
+    "failed_services": "الخدمات الفاشلة",
+    "all_services_running": "جميع الخدمات قيد التشغيل",
+    "search_images": "البحث عن الصور",
+    "search_volumes": "البحث عن وحدات التخزين"
   },
   "settings": {
     "title": "الإعدادات",
@@ -68,7 +90,8 @@
     "get-name": "الحصول على الاسم",
     "list-backup-repositories": "قائمة مستودعات النسخ الاحتياطي",
     "list-backups": "قائمة النسخ الاحتياطية",
-    "list-installed-modules": "قائمة الوحدات المثبتة"
+    "list-installed-modules": "قائمة الوحدات المثبتة",
+    "get-health": "الحصول على الحالة الصحية"
   },
   "error": {
     "error": "خطأ",
