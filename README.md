@@ -22,9 +22,10 @@ Pi-hole.
 ## Documentation
 
 - [Admin guide](docs/admin-guide.md): for the NS8 administrator. Install, settings, upstream DNS,
-  backup, troubleshooting.
+  DNS over TLS, security of port 53, backup, troubleshooting.
 - [Client guide](docs/client-guide.md): for whoever sets up the devices. Point the router or a
-  computer to Pi-hole, check it works, and what to do when a site is blocked.
+  computer to Pi-hole, use DNS over TLS on phones and laptops, check it works, and what to do
+  when a site is blocked.
 - [Architecture](docs/architecture.md): containers, ports, files, backup and actions.
 - [Recursive DNS](docs/recursive-dns.md): what Pi-hole does with Unbound, for the devices, the
   administrator and the code.

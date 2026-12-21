@@ -158,6 +158,16 @@ When the option is on, the module opens 853/tcp in the node firewall to every ne
 off to close it. The port 53 option of [Security of port 53](#security-of-port-53) does not
 change 853.
 
+### Who can reach port 853
+
+Port 853 is open to every source by design. DoT runs over TCP and TLS, so the source address
+cannot be forged and there is no amplification, unlike plain DNS on port 53. But anyone who
+reaches port 853 can query Pi-hole. All DoT clients also share one rate limit, because they all
+look like `127.0.0.1` (`dns.rateLimit`, 1000 queries per 60 seconds by default). One busy or
+hostile client can get every DoT device refused. If only known networks need DoT, restrict the
+source addresses in the firewall of your provider or your router. A per-IP limit is planned
+separately.
+
 A small TLS proxy in the pod receives the DoT queries and passes them to Pi-hole, so the block
 lists still apply. Pi-hole sees every DoT query coming from `127.0.0.1`:
 
@@ -204,7 +214,8 @@ The **Answer DNS on port 53 from any network** option of the Settings page, `dns
 public service, named after the instance, and removes the rich rules. Pi-hole becomes a public
 resolver. An open resolver gets abused for attacks on other people. Turn it on only when the
 clients are outside these networks, for example a LAN on public addresses, and block port 53 from
-the Internet in the firewall of your provider.
+the Internet in the firewall of your provider. These rules do not cover port 853, which has its
+own option and its own exposure. See [Who can reach port 853](#who-can-reach-port-853).
 
 Each save of the Settings page applies the rules again. When the option is off and DNS over TLS
 is off, the module public service has no port left and the module deletes it:
