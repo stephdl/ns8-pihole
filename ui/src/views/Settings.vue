@@ -244,7 +244,7 @@
               kind="primary"
               :icon="Save20"
               :loading="loading.configureModule"
-              :disabled="isFormDisabled"
+              :disabled="isSaveDisabled"
               >{{ $t("settings.save") }}</NsButton
             >
           </div>
@@ -318,6 +318,13 @@ export default {
         this.loading.getConfiguration ||
         this.loading.configureModule ||
         (this.dns_ports_bound && !this.pihole_is_configured)
+      );
+    },
+    isSaveDisabled() {
+      return (
+        this.isFormDisabled ||
+        (this.isDotEnabled && !this.isLetsEncryptEnabled) ||
+        !(this.host || "").trim()
       );
     },
     isPasswordActive() {
