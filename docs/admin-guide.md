@@ -94,8 +94,8 @@ A new install has the option on.
 
 Unbound needs to reach the Internet on port 53, UDP and TCP. If the node starts without Internet,
 Unbound logs a warning and starts with the trust anchor it already has. A health check restarts it
-until it resolves again, so resolution comes back alone within about two minutes after the link is
-back. Check it with:
+until it resolves again, so resolution comes back alone after the link is back, usually within
+two minutes. Check it with:
 
 ```sh
 runagent -m pihole1 podman exec pihole-unbound drill -D -p 5335 . SOA @127.0.0.1
@@ -107,6 +107,9 @@ The answer shows `rcode: NOERROR` when Unbound resolves.
 
 The module does not change the upstream servers. Choose your own in the web admin,
 **Settings > DNS**. The choice is kept across restarts and updates.
+
+Turning the option off does not turn the Pi-hole DNSSEC check back on. Turn on **Use DNSSEC** in
+**Settings > DNS** if you want it.
 
 When no upstream server is set, the Pi-hole image falls back to the Google servers, `8.8.8.8` and
 `8.8.4.4`. This fallback comes from the upstream image, `docker-pi-hole`, not from the module.

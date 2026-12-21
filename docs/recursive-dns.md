@@ -66,7 +66,8 @@ only to Unbound. There is no fallback to a public resolver. If Unbound cannot re
 get no answer.
 
 With the option off, Pi-hole uses the upstream servers set in the web admin,
-**Settings > DNS**. The module does not touch them.
+**Settings > DNS**. The module does not touch them. It does not turn the Pi-hole DNSSEC check
+back on either, see below.
 
 A new install has the option on. An install updated from a version without the option has it off,
 so it keeps its upstream servers.
@@ -100,8 +101,12 @@ flowchart TD
 web admin while the option is on, the next save of the Settings page puts Unbound back. To keep
 your own servers, turn the option off first.
 
-Pi-hole does not check DNSSEC itself while the option is on. Unbound does it, and a second check
-would only cost time.
+When it turns the option on, the module turns off the DNSSEC check of Pi-hole. Unbound does it,
+and a second check would only cost time.
+
+**Turning the option off does not turn the Pi-hole DNSSEC check back on.** Pi-hole then asks your
+upstream servers with no DNSSEC check of its own. If you want it, turn on **Use DNSSEC** in the web
+admin, **Settings > DNS**.
 
 ### What the node needs
 
@@ -120,8 +125,10 @@ sends only the part each server needs: the root servers see `.org`, not `www.exa
 
 ### Names that resolve to private addresses
 
-Unbound drops the answers of Internet domains that point to a private address, like
-`192.168.x.x` or `10.x.x.x`. This protects the LAN against an attack called DNS rebinding. If one
+Unbound drops the answers of Internet domains that point to an address of the LAN ranges
+`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fd00::/8` and `fe80::/10`. This
+helps against an attack called DNS rebinding. Other ranges, like `127.0.0.0/8` or `100.64.0.0/10`,
+are not in the list and pass through. If one
 of your public domains points to a LAN address on purpose, set it as a local DNS record in the
 Pi-hole web admin, **Settings > Local DNS Records**. Pi-hole answers its local records itself,
 before it asks Unbound.
@@ -131,7 +138,8 @@ before it asks Unbound.
 When the node starts without Internet, Unbound logs
 `WARNING: trust anchor refresh failed, Unbound keeps the stored anchor` and starts anyway. A health
 check asks the root zone every 30 seconds. After 3 failures, podman restarts Unbound. Resolution
-comes back alone within about two minutes after the link is back.
+comes back alone after the link is back, usually within two minutes. It can take a little longer
+when the link comes back right after a restart of Unbound.
 
 ```mermaid
 sequenceDiagram
@@ -248,7 +256,7 @@ The settings of `unbound.conf` behind it:
 | `harden-glue`, `harden-dnssec-stripped` | drop out-of-zone glue, and answers whose signatures were removed |
 | `edns-buffer-size: 1232` | no fragmented UDP, large answers go over TCP |
 | `prefetch: yes` | popular names are refreshed before their cache entry expires |
-| `private-address: ...` | answers pointing to private ranges are dropped, against DNS rebinding |
+| `private-address: ...` | answers pointing to the listed LAN ranges are dropped, against DNS rebinding. Loopback and `100.64.0.0/10` are not listed |
 | `auto-trust-anchor-file` | the root key is kept up to date in the `unbound` volume (RFC 5011) |
 | `infra-host-ttl: 60`, `infra-keep-probing: yes`, `val-bogus-ttl: 30` | short timers, so Unbound recovers fast after a start without Internet |
 
@@ -271,7 +279,9 @@ sequenceDiagram
 ```
 
 `pihole.service` requires both container units. `pihole-unbound.service` starts before
-`pihole-app.service`, so Pi-hole has its upstream when it answers the first query.
+`pihole-app.service`, but it is `Type=forking` around `podman run -d`: systemd goes on when the
+container exists, not when Unbound listens. The entrypoint first runs `unbound-anchor`, up to 20
+seconds. Until Unbound listens on 5335, the queries Pi-hole forwards fail.
 
 `unbound-anchor` exits 1 when it updated the anchor, which is a success. A failure can exit 0 and
 shows only in the verbose output, so the entrypoint also greps it for `fail` or `error`.
@@ -309,8 +319,8 @@ flowchart TD
 ```
 
 The step waits for a DNS answer, not for the process. The `start.sh` of the Pi-hole image writes
-its own defaults, the upstream included, with short `pihole-FTL` calls before it starts the
-daemon. Writing too early would be overwritten.
+its own defaults with short `pihole-FTL` calls before it starts the daemon. When `dns.upstreams`
+is empty, one of them sets the Google servers. Writing too early could be overwritten.
 
 The upstream is written with `pihole-FTL --config`, not with a `FTLCONF_dns_upstreams` variable.
 A variable would make the field read-only in the web admin, also with the option off. The value is
@@ -324,6 +334,7 @@ step.
 - port 5335 is not published on the node,
 - a new install has the option on, with `[ 127.0.0.1#5335 ]` as upstream and `dns.dnssec` false,
 - an updated install has the option off and keeps its upstream,
-- DNS answers again within 120 seconds after a start with outbound port 53 blocked,
+- DNS answers again within 120 seconds after a start without Internet, with outbound DNS and
+  HTTPS blocked,
 - turning the option off keeps an upstream set by hand,
 - the `unbound` volume is not in the backup.
