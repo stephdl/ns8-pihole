@@ -35,12 +35,13 @@ api-cli run module/pihole1/configure-module --data - <<EOF
   "host": "pihole.example.org",
   "http2https": true,
   "lets_encrypt": false,
-  "webpassword": "Choose,a-Pass1"
+  "webpassword": "Choose,a-Pass1",
+  "recursive_resolution": true
 }
 EOF
 ```
 
-All four fields are required.
+`host`, `http2https` and `lets_encrypt` are required. The other fields are optional.
 
 - `host`: host name of the web admin, with at least one dot. It must not be used by another route
   of Traefik.
@@ -51,6 +52,8 @@ All four fields are required.
   later to keep the current one. The Settings page asks for at least 8 characters, with lowercase
   and uppercase letters, a digit and a symbol, and asks for it twice. After the first time, turn on
   **Change the web password** to set a new one.
+- `recursive_resolution`: resolve names with the Unbound resolver of the module (true/false). Leave
+  it out to keep the current choice. See [Upstream DNS servers](#upstream-dns-servers).
 
 Saving restarts Pi-hole. DNS answers stop for a few seconds.
 
@@ -70,12 +73,46 @@ denied domains, the upstream DNS servers, the local DNS records and the query lo
 
 ## Upstream DNS servers
 
-Pi-hole sends the allowed names to upstream DNS servers. The module sets none. When no upstream
-server is set, the Pi-hole image falls back to the Google servers, `8.8.8.8` and `8.8.4.4`.
-Choose your own in the web admin, **Settings > DNS**. The choice is kept across restarts and
-updates.
+Pi-hole sends the allowed names to upstream DNS servers. The **Recursive resolution** option of
+the Settings page chooses them.
 
-This fallback comes from the upstream image, `docker-pi-hole`, not from the module.
+### Recursive resolution on
+
+The module runs Unbound, a recursive resolver, in the same pod as Pi-hole. Unbound asks the root
+servers and the servers of each domain itself. No public resolver sees your queries, and there is
+no fallback to one. Unbound listens only on `127.0.0.1:5335` inside the pod. No new port is open
+on the node.
+
+When you save the Settings page with the option on, the module sets the Pi-hole upstream to
+`127.0.0.1#5335` and turns off the Pi-hole DNSSEC check. Unbound already checks DNSSEC.
+
+**Each save with the option on overwrites the upstream servers.** If you changed them in the web
+admin, **Settings > DNS**, the next save of the Settings page puts `127.0.0.1#5335` back. To keep
+your own upstream servers, turn the option off first.
+
+A new install has the option on.
+
+Unbound needs to reach the Internet on port 53, UDP and TCP. If the node starts without Internet,
+Unbound logs a warning and starts with the trust anchor it already has. A health check restarts it
+until it resolves again, so resolution comes back alone within about two minutes after the link is
+back. Check it with:
+
+```sh
+runagent -m pihole1 podman exec pihole-unbound drill -D -p 5335 . SOA @127.0.0.1
+```
+
+The answer shows `rcode: NOERROR` when Unbound resolves.
+
+### Recursive resolution off
+
+The module does not change the upstream servers. Choose your own in the web admin,
+**Settings > DNS**. The choice is kept across restarts and updates.
+
+When no upstream server is set, the Pi-hole image falls back to the Google servers, `8.8.8.8` and
+`8.8.4.4`. This fallback comes from the upstream image, `docker-pi-hole`, not from the module.
+
+An install updated from a version without this option keeps its upstream servers, and the option
+is off. Turn it on in the Settings page when you want it.
 
 ## No DHCP from Pi-hole
 
@@ -104,15 +141,17 @@ on a node of the LAN only. Never forward port 53 from your router to the node.
 ## Backup, restore and clone
 
 The backup holds the `etc` volume, with the whole Pi-hole configuration and its database, and
-the web password. The settings of the module come with it.
+the web password. The settings of the module come with it. The `unbound` volume is not in the
+backup: it holds only the DNSSEC trust anchor, which Unbound rebuilds.
 
-A restore runs `configure-module` again with the saved host, Let's Encrypt and redirection, and
-the saved password. A clone does the same on the target node, which must have port 53 free.
+A restore runs `configure-module` again with the saved host, Let's Encrypt, redirection and
+recursive resolution, and the saved password. A backup taken before the recursive resolution
+option restores with the option off. A clone does the same on the target node, which must have port 53 free.
 
 ## Update
 
-An update restarts Pi-hole on the new image. The image tag is pinned in `build-images.sh` and
-Renovate follows it.
+An update restarts Pi-hole and Unbound on the new images. The Pi-hole image tag, the Alpine base
+and the Unbound version are pinned in `build-images.sh` and Renovate follows them.
 
 ## Uninstall
 

@@ -14,12 +14,15 @@ flowchart LR
         T["Traefik :443<br/>route pihole1"]
         subgraph Pod["rootless pod pihole"]
             P["pihole-app<br/>DNS :53, web :80"]
+            UB["pihole-unbound<br/>127.0.0.1:5335"]
         end
     end
-    U["Upstream DNS"]
+    R["Root and authoritative<br/>DNS servers"]
+    U["Upstream DNS<br/>set in the web admin"]
     D -- "DNS" --> FW -- "0.0.0.0:53" --> P
     B -- "https://host/admin" --> T -- "127.0.0.1:TCP_PORT" --> P
-    P --> U
+    P -- "recursive resolution on" --> UB --> R
+    P -- "recursive resolution off" --> U
 ```
 
 The pod publishes port 53, TCP and UDP, on every address of the node. `create-module` opens both
@@ -29,6 +32,9 @@ in the public zone of the firewall, as the service named after the instance. Pi-
 The core gives one TCP port. The pod publishes the Pi-hole web server on `127.0.0.1` with it,
 behind Traefik. `configure-module` sets the Traefik route for `host`.
 
+Unbound listens on `127.0.0.1:5335`. The containers of the pod share one network namespace, so
+Pi-hole reaches it there, and the pod publishes no port for it.
+
 Port 53 is the reason of `org.nethserver.max-per-node=1`.
 
 ## Components
@@ -36,10 +42,12 @@ Port 53 is the reason of `org.nethserver.max-per-node=1`.
 | Container | Image | Role |
 | --- | --- | --- |
 | `pihole-app` | `docker.io/pihole/pihole`, tag pinned in `build-images.sh` | DNS server, block lists, web admin |
+| `pihole-unbound` | `ghcr.io/stephdl/pihole-unbound`, built from Alpine in `build-images.sh` | recursive resolver for Pi-hole |
 
 ### Systemd units
 
-`pihole.service` creates the pod and starts `pihole-app.service`. The container gets:
+`pihole.service` creates the pod and starts `pihole-unbound.service`, then `pihole-app.service`.
+The `pihole-app` container gets:
 
 | Setting | Value |
 | --- | --- |
@@ -49,8 +57,38 @@ Port 53 is the reason of `org.nethserver.max-per-node=1`.
 | `VIRTUAL_HOST` | the host name |
 | `IPv6` | `true` |
 
-The unit also sets `dns=1.1.1.1`. The Pi-hole image does not read this variable, so it has no
-effect: the upstream servers come from the web admin, or the image default.
+The upstream servers are not set by a variable. A `FTLCONF_dns_upstreams` variable would make the
+field read-only in the web admin.
+
+### Unbound
+
+The `pihole-unbound` image is Alpine with the `unbound` and `drill` packages. `unbound/unbound.conf`
+and `unbound/entrypoint.sh` come from the repository. Before Unbound starts, the entrypoint:
+
+1. copies the DNSSEC root trust anchor of the image to the `unbound` volume, only when the volume
+   has none,
+2. refreshes it with `unbound-anchor`, with a 20 seconds limit. A failure prints
+   `WARNING: trust anchor refresh failed, Unbound keeps the stored anchor` and the start goes on.
+
+Unbound keeps the anchor up to date in the volume with `auto-trust-anchor-file`. Short retry
+timers (`infra-host-ttl: 60`, `infra-keep-probing: yes`, `val-bogus-ttl: 30`) let it recover after
+a start without Internet. A podman health check queries the root zone with DNSSEC every 30
+seconds. After 3 failures podman restarts the container (`--health-on-failure restart`).
+
+### Recursive resolution
+
+The `recursive_resolution` field is stored as `RECURSIVE_RESOLUTION` (`True` or `False`) in the
+module environment. `create-module` sets it to `True`. `update-module.d/10recursive_resolution`
+sets it to `False` when it is missing, so an updated install keeps its upstream servers.
+
+When it is `True`, `configure-module/85recursive_resolution` waits for `pihole-FTL`, then runs:
+
+```sh
+pihole-FTL --config dns.upstreams '["127.0.0.1#5335"]'
+pihole-FTL --config dns.dnssec false
+```
+
+It reads both values back and fails if they differ. When it is `False`, the step changes nothing.
 
 The web password goes through `state/password.env`, not through the module environment, so it
 does not land in Redis. The tests check it.
@@ -60,8 +98,9 @@ does not land in Redis. The tests check it.
 | Path | Holds |
 | --- | --- |
 | volume `etc` | the whole `/etc` of the container: Pi-hole settings, lists, query database |
+| volume `unbound` | the DNSSEC root trust anchor of Unbound, not in the backup |
 | `state/password.env` | the web password |
-| `state/environment` | host, Let's Encrypt, redirection, ports |
+| `state/environment` | host, Let's Encrypt, redirection, recursive resolution, ports |
 
 ## Smarthost
 
@@ -79,25 +118,28 @@ flowchart LR
         E["module environment"]
     end
     B --> R["restore-module"]
-    R --> C["06copyenv<br/>host, LE, redirection"]
+    R --> C["06copyenv<br/>host, LE, redirection,<br/>recursive resolution"]
     C --> CM["configure-module<br/>with the saved password"]
     CM --> S["route, pod, port 53"]
 ```
 
-`etc/state-include.conf` lists the `etc` volume and `state/password.env`. `restore-module` copies
-the host, Let's Encrypt and redirection settings back, then runs `configure-module` with the
+`etc/state-include.conf` lists the `etc` volume and `state/password.env`. The `unbound` volume is
+left out. `restore-module` copies the host, Let's Encrypt, redirection and recursive resolution
+settings back, then runs `configure-module` with the
 restored password. `clone-module` does the same with the settings of the source.
 
 ## Update
 
-`update-module.d/20restart` restarts the pod on the new image.
+`update-module.d/10recursive_resolution` sets `RECURSIVE_RESOLUTION` to `False` when it is missing.
+Then `update-module.d/20restart` restarts the pod on the new images. The pod now requires
+`pihole-unbound.service`, so the restart starts it too.
 
 ## Actions
 
 | Action | Does |
 | --- | --- |
-| `create-module` | opens 53/tcp and 53/udp |
-| `configure-module` | checks the host, writes the password, sets the route, restarts the pod |
-| `get-configuration` | host, redirection, Let's Encrypt, whether port 53 is taken, never the password |
+| `create-module` | turns recursive resolution on, opens 53/tcp and 53/udp |
+| `configure-module` | checks the host, writes the password and the recursive resolution choice, sets the route, restarts the pod, sets the Pi-hole upstream when recursive resolution is on |
+| `get-configuration` | host, redirection, Let's Encrypt, recursive resolution, whether port 53 is taken, never the password |
 | `clone-module`, `restore-module` | configure again with the saved settings |
 | `destroy-module` | removes the route, closes port 53 |
