@@ -14,4 +14,4 @@ exec 1>&2
 touch smarthost.env
 
 systemctl --user enable pihole.service
-systemctl --user restart pihole.service
+systemctl --user restart pihole.service pihole-unbound.service pihole-app.service

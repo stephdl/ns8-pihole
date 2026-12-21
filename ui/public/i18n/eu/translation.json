@@ -43,7 +43,16 @@
     "no_dhcp_server": "Pihole-ren DHCP funtzioa desgaituta dago.",
     "no_dhcp_server_description": "Pihole-ren DHCP funtzioa ezin da erabili. Pihole-a exekutatzen duen zerbitzariaren IP helbidea beste DHCP zerbitzari batek DNS zerbitzari gisa esleitu behar du. Ziurtatu zure sareko DHCP zerbitzaria konfiguratutako IP helbidea Pihole-ri banatzeko, horrela funtziona dezan DNS zuloa gisa.",
     "dns_server_is_running": "DNS zerbitzari bat martxan dago",
-    "dns_server_is_running_description": "Ezingo duzu Pihole konfiguratu DNS zerbitzari bat dagoeneko martxan badago nodo honetan. Module bat, hala nola Samba, dnsmasq edo Pihole-ren beste instancia bat, DNS portua erabiltzen ari daiteke."
+    "dns_server_is_running_description": "Ezingo duzu Pihole konfiguratu DNS zerbitzari bat dagoeneko martxan badago nodo honetan. Module bat, hala nola Samba, dnsmasq edo Pihole-ren beste instancia bat, DNS portua erabiltzen ari daiteke.",
+    "webpassword_required": "Beharrezkoa",
+    "change_webpassword": "Aldatu web pasahitza",
+    "webpassword_confirm": "Berretsi pasahitza",
+    "webpassword_too_weak": "Erabili gutxienez 8 karaktere, minuskulak eta maiuskulak, zenbaki bat eta ikur bat",
+    "webpassword_mismatch": "Pasahitzak ez datoz bat",
+    "recursive_resolution": "Ebazpen errekurtsiboa",
+    "recursive_resolution_helper": "Pi-holek berak ebazten ditu izenak Unbound-ekin, ebazle publikorik gabe. Pi-holeren DNSSEC desaktibatuta dago, Unbound-ek erantzunak balidatzen dituelako. Desgaituta dagoenean, Pi-holeren web administrazioan ezarritako goranzko zerbitzariak mantentzen dira.",
+    "recursive_resolution_overwrite_title": "Goranzko DNS zerbitzariak gainidazten dira",
+    "recursive_resolution_overwrite_description": "Ebazpen errekurtsiboa gaituta dagoen bitartean, gordetze bakoitzak Unbound ezartzen du Pi-holeren goranzko zerbitzari bakar gisa. Pi-holeren web administrazioan editatutako goranzko DNS zerbitzaria gainidazten da."
   },
   "about": {
     "title": "Buruz"

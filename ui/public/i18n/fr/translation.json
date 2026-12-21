@@ -43,7 +43,16 @@
     "no_dhcp_server": "La fonctionnalité DHCP de Pi-hole est désactivée.",
     "no_dhcp_server_description": "La fonctionnalité DHCP de Pihole ne peut pas être utilisée. L'adresse IP du serveur exécutant Pihole doit être attribuée en tant que serveur DNS par un autre serveur DHCP. Assurez-vous que le serveur DHCP de votre réseau est configuré pour distribuer cette adresse IP afin que Pihole fonctionne comme un serveur DNS.",
     "dns_server_is_running": "Un serveur DNS fonctionne",
-    "dns_server_is_running_description": "Vous ne pouvez pas configurer Pihole si un serveur DNS fonctionne déjà sur ce nœud. Un module comme samba, dnsmasq ou une autre instance Pihole peut utiliser le port DNS."
+    "dns_server_is_running_description": "Vous ne pouvez pas configurer Pihole si un serveur DNS fonctionne déjà sur ce nœud. Un module comme samba, dnsmasq ou une autre instance Pihole peut utiliser le port DNS.",
+    "webpassword_required": "Requis",
+    "change_webpassword": "Changer le mot de passe web",
+    "webpassword_confirm": "Confirmer le mot de passe",
+    "webpassword_too_weak": "Utilisez au moins 8 caractères avec des minuscules et des majuscules, un chiffre et un symbole",
+    "webpassword_mismatch": "Les mots de passe ne correspondent pas",
+    "recursive_resolution": "Résolution récursive",
+    "recursive_resolution_helper": "Pi-hole résout lui-même les noms avec Unbound, sans résolveur public. Le DNSSEC de Pi-hole est désactivé car Unbound valide les réponses. Si l'option est désactivée, les serveurs amont définis dans l'administration web de Pi-hole sont conservés.",
+    "recursive_resolution_overwrite_title": "Les serveurs DNS amont sont écrasés",
+    "recursive_resolution_overwrite_description": "Tant que la résolution récursive est activée, chaque enregistrement définit Unbound comme seul serveur amont de Pi-hole. Un serveur DNS amont modifié dans l'administration web de Pi-hole est écrasé."
   },
   "about": {
     "title": "À propos"

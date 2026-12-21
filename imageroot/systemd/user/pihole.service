@@ -10,8 +10,8 @@
 
 [Unit]
 Description=Podman pihole.service
-Requires=pihole-app.service
-Before=pihole-app.service
+Requires=pihole-unbound.service pihole-app.service
+Before=pihole-unbound.service pihole-app.service
 
 [Service]
 Environment=PODMAN_SYSTEMD_UNIT=%n

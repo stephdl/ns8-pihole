@@ -43,7 +43,16 @@
     "no_dhcp_server": "ميزة DHCP في Pi-hole معطلة.",
     "no_dhcp_server_description": "لا يمكن استخدام ميزة DHCP في Pihole. يجب تعيين عنوان IP الخاص بالخادم الذي يعمل عليه Pihole كخادم DNS من قبل خادم DHCP آخر. تأكد من تكوين خادم DHCP في الشبكة لتوزيع عنوان IP هذا لـ Pihole لكي يعمل كنظام تصفية DNS.",
     "dns_server_is_running": "يتم تشغيل خادم DNS",
-    "dns_server_is_running_description": "لا يمكنك تكوين Pihole إذا كان خادم DNS يعمل بالفعل على هذه العقدة. قد يكون هناك وحدة مثل Samba أو dnsmasq أو مثيل Pihole آخر يستخدم منفذ DNS."
+    "dns_server_is_running_description": "لا يمكنك تكوين Pihole إذا كان خادم DNS يعمل بالفعل على هذه العقدة. قد يكون هناك وحدة مثل Samba أو dnsmasq أو مثيل Pihole آخر يستخدم منفذ DNS.",
+    "webpassword_required": "مطلوب",
+    "change_webpassword": "تغيير كلمة مرور الويب",
+    "webpassword_confirm": "تأكيد كلمة المرور",
+    "webpassword_too_weak": "استخدم 8 أحرف على الأقل مع أحرف صغيرة وكبيرة ورقم ورمز",
+    "webpassword_mismatch": "كلمتا المرور غير متطابقتين",
+    "recursive_resolution": "الحل التكراري",
+    "recursive_resolution_helper": "يحل Pi-hole الأسماء بنفسه باستخدام Unbound، دون محلل عام. يتم إيقاف DNSSEC في Pi-hole لأن Unbound يتحقق من الإجابات. عند التعطيل، يتم الاحتفاظ بخوادم المنبع المعينة في واجهة إدارة الويب لـ Pi-hole.",
+    "recursive_resolution_overwrite_title": "تتم الكتابة فوق خوادم DNS المنبع",
+    "recursive_resolution_overwrite_description": "طالما أن الحل التكراري مفعل، فإن كل حفظ يعين Unbound كخادم المنبع الوحيد لـ Pi-hole. تتم الكتابة فوق خادم DNS المنبع الذي تم تعديله في واجهة إدارة الويب لـ Pi-hole."
   },
   "about": {
     "title": "حول"

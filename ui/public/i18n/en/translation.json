@@ -48,7 +48,11 @@
     "change_webpassword": "Change the web password",
     "webpassword_confirm": "Confirm password",
     "webpassword_too_weak": "Use at least 8 characters with lowercase and uppercase letters, a number and a symbol",
-    "webpassword_mismatch": "Passwords do not match"
+    "webpassword_mismatch": "Passwords do not match",
+    "recursive_resolution": "Recursive resolution",
+    "recursive_resolution_helper": "Pi-hole resolves names itself with Unbound, without a public resolver. Pi-hole DNSSEC is turned off because Unbound validates the answers. When disabled, the upstream servers set in the Pi-hole web admin are kept.",
+    "recursive_resolution_overwrite_title": "Upstream DNS servers are overwritten",
+    "recursive_resolution_overwrite_description": "While recursive resolution is enabled, each save sets Unbound as the only Pi-hole upstream. An upstream DNS server edited in the Pi-hole web admin is overwritten."
   },
   "about": {
     "title": "About"

@@ -43,7 +43,16 @@
     "no_dhcp_server": "La función DHCP de Pi-hole está deshabilitada.",
     "no_dhcp_server_description": "No se puede utilizar la función DHCP de Pihole. La dirección IP del servidor que ejecuta Pihole debe ser asignada como servidor DNS por otro servidor DHCP. Asegúrese de que el servidor DHCP de su red esté configurado para distribuir esta dirección IP para que Pihole funcione como un filtro DNS.",
     "dns_server_is_running": "Un servidor DNS está en ejecución",
-    "dns_server_is_running_description": "No puede configurar Pihole si ya hay un servidor DNS en ejecución en este nodo. Un módulo como Samba, dnsmasq o otra instancia de Pihole podría estar utilizando el puerto DNS."
+    "dns_server_is_running_description": "No puede configurar Pihole si ya hay un servidor DNS en ejecución en este nodo. Un módulo como Samba, dnsmasq o otra instancia de Pihole podría estar utilizando el puerto DNS.",
+    "webpassword_required": "Obligatorio",
+    "change_webpassword": "Cambiar la contraseña web",
+    "webpassword_confirm": "Confirmar contraseña",
+    "webpassword_too_weak": "Use al menos 8 caracteres con minúsculas y mayúsculas, un número y un símbolo",
+    "webpassword_mismatch": "Las contraseñas no coinciden",
+    "recursive_resolution": "Resolución recursiva",
+    "recursive_resolution_helper": "Pi-hole resuelve los nombres por sí mismo con Unbound, sin un resolvedor público. El DNSSEC de Pi-hole se desactiva porque Unbound valida las respuestas. Si está deshabilitada, se conservan los servidores upstream configurados en la administración web de Pi-hole.",
+    "recursive_resolution_overwrite_title": "Los servidores DNS upstream se sobrescriben",
+    "recursive_resolution_overwrite_description": "Mientras la resolución recursiva esté habilitada, cada guardado establece Unbound como único upstream de Pi-hole. Un servidor DNS upstream editado en la administración web de Pi-hole se sobrescribe."
   },
   "about": {
     "title": "Acerca de"

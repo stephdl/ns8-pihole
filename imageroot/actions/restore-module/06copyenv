@@ -20,4 +20,7 @@ for evar in [
     ]:
     agent.set_env(evar, original_environment[evar])
 
+# A backup older than recursive resolution kept its own upstream servers
+agent.set_env("RECURSIVE_RESOLUTION", original_environment.get("RECURSIVE_RESOLUTION", "False"))
+
 agent.dump_env()

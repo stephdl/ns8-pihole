@@ -43,7 +43,16 @@
     "no_dhcp_server": "Die DHCP-Funktion von Pi-hole ist deaktiviert.",
     "no_dhcp_server_description": "Die DHCP-Funktion von Pihole kann nicht verwendet werden. Die IP-Adresse des Servers, auf dem Pihole ausgeführt wird, muss von einem anderen DHCP-Server als DNS-Server zugewiesen werden. Stellen Sie sicher, dass der DHCP-Server Ihres Netzwerks so konfiguriert ist, dass er diese IP-Adresse für Pihole verteilt, damit es als DNS-Sinkhole funktioniert.",
     "dns_server_is_running": "Ein DNS-Server läuft",
-    "dns_server_is_running_description": "Sie können Pihole nicht konfigurieren, wenn bereits ein DNS-Server auf diesem Knoten läuft. Ein Modul wie Samba, dnsmasq oder eine andere Pihole-Instanz könnte den DNS-Port verwenden."
+    "dns_server_is_running_description": "Sie können Pihole nicht konfigurieren, wenn bereits ein DNS-Server auf diesem Knoten läuft. Ein Modul wie Samba, dnsmasq oder eine andere Pihole-Instanz könnte den DNS-Port verwenden.",
+    "webpassword_required": "Erforderlich",
+    "change_webpassword": "Web-Passwort ändern",
+    "webpassword_confirm": "Passwort bestätigen",
+    "webpassword_too_weak": "Verwenden Sie mindestens 8 Zeichen mit Klein- und Großbuchstaben, einer Zahl und einem Symbol",
+    "webpassword_mismatch": "Die Passwörter stimmen nicht überein",
+    "recursive_resolution": "Rekursive Auflösung",
+    "recursive_resolution_helper": "Pi-hole löst Namen selbst mit Unbound auf, ohne öffentlichen Resolver. Das DNSSEC von Pi-hole ist ausgeschaltet, da Unbound die Antworten validiert. Wenn deaktiviert, bleiben die in der Pi-hole-Weboberfläche eingestellten Upstream-Server erhalten.",
+    "recursive_resolution_overwrite_title": "Upstream-DNS-Server werden überschrieben",
+    "recursive_resolution_overwrite_description": "Solange die rekursive Auflösung aktiviert ist, setzt jedes Speichern Unbound als einzigen Upstream von Pi-hole. Ein in der Pi-hole-Weboberfläche bearbeiteter Upstream-DNS-Server wird überschrieben."
   },
   "about": {
     "title": "Über"

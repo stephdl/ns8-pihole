@@ -94,6 +94,37 @@
               }}</template>
             </cv-toggle>
             <NsToggle
+              value="recursiveResolution"
+              :label="$t('settings.recursive_resolution')"
+              v-model="isRecursiveResolutionEnabled"
+              :disabled="
+                loading.getConfiguration ||
+                loading.configureModule ||
+                (dns_ports_bound && !pihole_is_configured)
+              "
+              class="mg-bottom"
+            >
+              <template slot="tooltip">{{
+                $t("settings.recursive_resolution_helper")
+              }}</template>
+              <template slot="text-left">{{
+                $t("settings.disabled")
+              }}</template>
+              <template slot="text-right">{{
+                $t("settings.enabled")
+              }}</template>
+            </NsToggle>
+            <NsInlineNotification
+              v-if="isRecursiveResolutionEnabled"
+              kind="warning"
+              :title="$t('settings.recursive_resolution_overwrite_title')"
+              :description="
+                $t('settings.recursive_resolution_overwrite_description')
+              "
+              :showCloseButton="false"
+              lowContrast
+            />
+            <NsToggle
               v-if="pihole_is_configured"
               key="changeWebpassword"
               value="changeWebpassword"
@@ -209,6 +240,7 @@ export default {
       dns_ports_bound: false,
       isLetsEncryptEnabled: false,
       isHttpToHttpsEnabled: true,
+      isRecursiveResolutionEnabled: false,
       loading: {
         getConfiguration: false,
         configureModule: false,
@@ -305,6 +337,7 @@ export default {
       this.host = config.host;
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isHttpToHttpsEnabled = config.http2https;
+      this.isRecursiveResolutionEnabled = config.recursive_resolution;
       this.pihole_is_configured = config.pihole_is_configured;
       this.dns_ports_bound = config.dns_ports_bound;
       // The password is never read back
@@ -401,6 +434,7 @@ export default {
             host: this.host,
             lets_encrypt: this.isLetsEncryptEnabled,
             http2https: this.isHttpToHttpsEnabled,
+            recursive_resolution: this.isRecursiveResolutionEnabled,
             ...(this.isPasswordActive && { webpassword: this.webpassword }),
           },
           extra: {

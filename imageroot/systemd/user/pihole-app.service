@@ -6,7 +6,7 @@
 [Unit]
 Description=Podman  pihole-app.service
 BindsTo=pihole.service
-After=pihole.service
+After=pihole.service pihole-unbound.service
 
 [Service]
 Environment=PODMAN_SYSTEMD_UNIT=%n
@@ -26,7 +26,6 @@ ExecStart=/usr/bin/podman run --conmon-pidfile %t/pihole-app.pid \
     --env FTLCONF_webserver_api_password="${WEBPASSWORD}" \
     --env VIRTUAL_HOST="${TRAEFIK_HOST}" \
     --env IPv6="true" \
-    --env dns="1.1.1.1" \
     --env FTLCONF_dns_listeningMode="all" \
     --env=PIHOLE_* \
     ${PIHOLE_IMAGE}

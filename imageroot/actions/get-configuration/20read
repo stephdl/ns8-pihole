@@ -23,6 +23,7 @@ config = {}
 config["host"] = os.getenv("TRAEFIK_HOST","")
 config["http2https"] = os.getenv("TRAEFIK_HTTP2HTTPS") == "True"
 config["lets_encrypt"] = os.getenv("TRAEFIK_LETS_ENCRYPT") == "True"
+config["recursive_resolution"] = os.getenv("RECURSIVE_RESOLUTION") == "True"
 
 def is_port_bound(port, protocol, ip='127.0.0.1'):
     """Check if a port is already bound for a given protocol (TCP/UDP) on a specific IP address."""
