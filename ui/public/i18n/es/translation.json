@@ -30,12 +30,12 @@
     "state_running": "En ejecución",
     "state_not_running": "Detenido",
     "state_unknown": "Desconocido",
-    "health_healthy": "saludable",
-    "health_unhealthy": "no saludable",
-    "health_starting": "iniciando",
+    "health_problems": "{num} problema | {num} problemas",
+    "health_unhealthy": "No saludable",
+    "health_starting": "Iniciando",
     "upstream_mode": "DNS ascendente",
     "upstream_recursive": "Recursivo con Unbound",
-    "upstream_pihole": "Servidores ascendentes definidos en Pi-hole",
+    "upstream_pihole": "Definido en Pi-hole",
     "dns_port": "Puerto DNS 53",
     "dns_port_bound": "Escuchando",
     "dns_port_not_bound": "No escucha",
@@ -116,6 +116,7 @@
     "404": "Recurso no encontrado",
     "cannot_retrieve_module_info": "No se pueden recuperar los datos del módulo",
     "cannot_retrieve_installed_modules": "No se pueden recuperar los módulos instalados",
-    "cannot_retrieve_configuration": "No se puede recuperar la configuración"
+    "cannot_retrieve_configuration": "No se puede recuperar la configuración",
+    "cannot_retrieve_health": "No se puede recuperar el estado de salud"
   }
 }

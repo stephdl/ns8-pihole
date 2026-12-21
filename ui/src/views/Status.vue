@@ -39,16 +39,6 @@
         />
       </cv-column>
     </cv-row>
-    <cv-row v-if="error.getHealth">
-      <cv-column>
-        <NsInlineNotification
-          kind="error"
-          :title="$t('action.get-health')"
-          :description="error.getHealth"
-          :showCloseButton="false"
-        />
-      </cv-column>
-    </cv-row>
     <cv-row v-if="isUnboundUnhealthy">
       <cv-column>
         <NsInlineNotification
@@ -101,41 +91,50 @@
             :title="$t('status.health_title')"
             :icon="Cube32"
             :loading="loading.getHealth || loading.getConfiguration"
+            :isErrorShown="!!error.getHealth"
+            :errorTitle="$t('error.cannot_retrieve_health')"
+            :errorDescription="error.getHealth"
             class="min-height-card"
           >
             <!-- NsInfoCard checks the slot once, so the wrapper must exist from the first render -->
             <template slot="content">
               <div class="card-rows">
                 <template
-                  v-if="!loading.getHealth && !loading.getConfiguration"
+                  v-if="
+                    !loading.getHealth &&
+                    !loading.getConfiguration &&
+                    !error.getHealth
+                  "
                 >
-                  <div class="card-row">
-                    <span class="muted">{{ $t("status.pihole_app") }}</span>
-                    <span>{{
-                      containerText(health && health.pihole_app)
-                    }}</span>
+                  <div v-if="healthSummary" class="health-summary">
+                    <NsSvg
+                      :svg="healthSummary.icon"
+                      :class="healthSummary.class"
+                      aria-hidden="true"
+                    />
+                    <span>{{ healthSummary.text }}</span>
                   </div>
-                  <div class="card-row">
-                    <span class="muted">{{ $t("status.pihole_unbound") }}</span>
-                    <span>{{
-                      containerText(health && health.pihole_unbound)
-                    }}</span>
-                  </div>
-                  <div class="card-row">
-                    <span class="muted">{{ $t("status.infra") }}</span>
-                    <span>{{ containerText(health && health.infra) }}</span>
-                  </div>
-                  <div class="card-row">
-                    <span class="muted">{{ $t("status.upstream_mode") }}</span>
-                    <span>{{ upstreamText }}</span>
-                  </div>
-                  <div class="card-row">
-                    <span class="muted">{{ $t("status.dns_port") }}</span>
-                    <span>{{ dnsPortText }}</span>
-                  </div>
-                  <div class="card-row">
-                    <span class="muted">{{ $t("status.dns_over_tls") }}</span>
-                    <span>{{ dotText }}</span>
+                  <div
+                    v-for="(group, index) in healthGroups"
+                    :key="index"
+                    class="health-group"
+                  >
+                    <div v-for="row in group" :key="row.key" class="health-row">
+                      <span class="health-label">{{ $t(row.label) }}</span>
+                      <span
+                        :class="[
+                          'health-value',
+                          { 'health-value--off': row.status === 'off' },
+                        ]"
+                      >
+                        <NsSvg
+                          v-if="healthIcons[row.status]"
+                          :svg="healthIcons[row.status].icon"
+                          :class="healthIcons[row.status].class"
+                          aria-hidden="true"
+                        />{{ row.text }}
+                      </span>
+                    </div>
                   </div>
                 </template>
               </div>
@@ -469,39 +468,103 @@ export default {
       const unbound = this.health.pihole_unbound;
       return !unbound || !unbound.running || unbound.health !== "healthy";
     },
-    upstreamText() {
-      if (this.recursiveResolution === null) {
-        return this.$t("status.state_unknown");
-      }
-      return this.recursiveResolution
-        ? this.$t("status.upstream_recursive")
-        : this.$t("status.upstream_pihole");
+    healthIcons() {
+      return {
+        success: { icon: this.CheckmarkFilled16, class: "ns-success" },
+        info: { icon: this.InformationFilled16, class: "ns-info" },
+        warning: { icon: this.Warning16, class: "ns-warning" },
+        error: { icon: this.ErrorFilled16, class: "ns-error" },
+        unknown: { icon: this.Unknown16, class: "ns-unknown" },
+      };
     },
-    dnsPortText() {
+    upstreamState() {
+      if (this.recursiveResolution === null) {
+        return this.unknownState();
+      }
+      return {
+        text: this.recursiveResolution
+          ? this.$t("status.upstream_recursive")
+          : this.$t("status.upstream_pihole"),
+        status: "neutral",
+      };
+    },
+    dnsPortState() {
       if (this.dnsPortsBound === null) {
-        return this.$t("status.state_unknown");
+        return this.unknownState();
       }
       return this.dnsPortsBound
-        ? this.$t("status.dns_port_bound")
-        : this.$t("status.dns_port_not_bound");
+        ? { text: this.$t("status.dns_port_bound"), status: "success" }
+        : { text: this.$t("status.dns_port_not_bound"), status: "error" };
     },
-    dotText() {
+    dotState() {
       if (this.dotEnabled === null) {
-        return this.$t("status.state_unknown");
+        return this.unknownState();
       }
       if (!this.dotEnabled) {
         return this.dotPortBound
-          ? this.$t("status.dot_port_used")
-          : this.$t("status.dot_disabled");
+          ? { text: this.$t("status.dot_port_used"), status: "warning" }
+          : { text: this.$t("status.dot_disabled"), status: "off" };
       }
       if (!this.health) {
-        return this.$t("status.state_unknown");
+        return this.unknownState();
       }
       // pihole_dot is null when the container does not exist
       const dot = this.health.pihole_dot;
       return dot && dot.running
-        ? this.$t("status.dot_listening")
-        : this.$t("status.state_not_running");
+        ? { text: this.$t("status.dot_listening"), status: "success" }
+        : { text: this.$t("status.state_not_running"), status: "error" };
+    },
+    healthGroups() {
+      const health = this.health || {};
+      return [
+        [
+          { key: "dns_port", label: "status.dns_port", ...this.dnsPortState },
+          { key: "dot", label: "status.dns_over_tls", ...this.dotState },
+          {
+            key: "upstream",
+            label: "status.upstream_mode",
+            ...this.upstreamState,
+          },
+        ],
+        [
+          {
+            key: "app",
+            label: "status.pihole_app",
+            ...this.containerState(health.pihole_app),
+          },
+          {
+            key: "unbound",
+            label: "status.pihole_unbound",
+            ...this.containerState(health.pihole_unbound),
+          },
+          {
+            key: "infra",
+            label: "status.infra",
+            ...this.containerState(health.infra),
+          },
+        ],
+      ];
+    },
+    healthSummary() {
+      const statuses = this.healthGroups.flat().map((row) => row.status);
+      // an unknown row makes any verdict a guess
+      if (statuses.includes("unknown")) {
+        return null;
+      }
+      const problems = statuses.filter(
+        (status) => status === "warning" || status === "error"
+      ).length;
+      if (!problems) {
+        return {
+          ...this.healthIcons.success,
+          text: this.core.$t("common.all_good"),
+        };
+      }
+      const kind = statuses.includes("error") ? "error" : "warning";
+      return {
+        ...this.healthIcons[kind],
+        text: this.$tc("status.health_problems", problems, { num: problems }),
+      };
     },
     installationNodeTitle() {
       if (this.status && this.status.node) {
@@ -548,21 +611,23 @@ export default {
     this.listBackupRepositories();
   },
   methods: {
-    containerText(part) {
+    unknownState() {
+      return { text: this.$t("status.state_unknown"), status: "unknown" };
+    },
+    containerState(part) {
       if (!part) {
-        return this.$t("status.state_unknown");
+        return this.unknownState();
       }
       if (!part.running) {
-        return this.$t("status.state_not_running");
+        return { text: this.$t("status.state_not_running"), status: "error" };
       }
-      const running = this.$t("status.state_running");
-      const healthKeys = {
-        healthy: "status.health_healthy",
-        starting: "status.health_starting",
-        unhealthy: "status.health_unhealthy",
-      };
-      const key = healthKeys[part.health];
-      return key ? `${running}, ${this.$t(key)}` : running;
+      if (part.health === "starting") {
+        return { text: this.$t("status.health_starting"), status: "info" };
+      }
+      if (part.health === "unhealthy") {
+        return { text: this.$t("status.health_unhealthy"), status: "warning" };
+      }
+      return { text: this.$t("status.state_running"), status: "success" };
     },
     goToWebapp() {
       window.open(`https://${this.host}/admin`, "_blank");
@@ -826,7 +891,28 @@ export default {
 <style scoped lang="scss">
 @import "../styles/carbon-utils";
 
-// Same spacing as the core cluster status cards
+// Same colors as the core .ns-* classes, which do not reach the module frame
+.ns-success {
+  fill: $support-02;
+}
+
+.ns-error {
+  fill: $danger-01;
+}
+
+// core .ns-warning, not a Carbon token
+.ns-warning {
+  fill: #ff832b;
+}
+
+.ns-info {
+  fill: $support-04;
+}
+
+.ns-unknown {
+  fill: $icon-02;
+}
+
 .card-rows {
   min-width: 0;
   // the NsInfoCard row centers its content, so the rows must claim the full width
@@ -835,22 +921,53 @@ export default {
   flex-direction: column;
 }
 
-.card-row {
-  margin-bottom: $spacing-05;
+.health-summary {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
+  align-items: center;
   gap: $spacing-03;
+  margin-bottom: $spacing-05;
 }
 
-.card-row > span:last-child {
+.health-group + .health-group {
+  margin-top: $spacing-05;
+  padding-top: $spacing-05;
+  border-top: 1px solid $ui-03;
+}
+
+.health-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: $spacing-03;
+  row-gap: $spacing-02;
+}
+
+.health-row + .health-row {
+  margin-top: $spacing-03;
+}
+
+.health-label {
+  color: $text-02;
+}
+
+.health-value {
+  // keeps the value on the right, also when it wraps to its own line
+  margin-left: auto;
+  min-width: 0;
   text-align: right;
+  color: $text-01;
+  overflow-wrap: anywhere;
 }
 
-.card-row:last-child {
-  margin-bottom: 0;
+// inline, so the icon stays glued to the first word when the value wraps
+.health-value svg {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: $spacing-03;
 }
 
-.muted {
+.health-value--off {
   color: $text-02;
 }
 

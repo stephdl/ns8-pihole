@@ -30,12 +30,12 @@
     "state_running": "Exekutatzen",
     "state_not_running": "Ez dago exekutatzen",
     "state_unknown": "Ezezaguna",
-    "health_healthy": "osasuntsu",
-    "health_unhealthy": "ez osasuntsu",
-    "health_starting": "hasten",
+    "health_problems": "Arazo {num} | {num} arazo",
+    "health_unhealthy": "Ez osasuntsu",
+    "health_starting": "Hasten",
     "upstream_mode": "Gorako DNSa",
     "upstream_recursive": "Errekurtsiboa Unbound-ekin",
-    "upstream_pihole": "Pi-hole-n ezarritako gorako zerbitzariak",
+    "upstream_pihole": "Pi-hole-n ezarrita",
     "dns_port": "DNS 53 ataka",
     "dns_port_bound": "Entzuten",
     "dns_port_not_bound": "Ez dago entzuten",
@@ -116,6 +116,7 @@
     "404": "Erresursak ez dira aurkitu",
     "cannot_retrieve_module_info": "Ezingo da modulearen informazioa lortu",
     "cannot_retrieve_installed_modules": "Ezingo da instalatutako moduleak lortu",
-    "cannot_retrieve_configuration": "Ezingo da konfigurazioa lortu"
+    "cannot_retrieve_configuration": "Ezingo da konfigurazioa lortu",
+    "cannot_retrieve_health": "Ezin da osasun-egoera lortu"
   }
 }

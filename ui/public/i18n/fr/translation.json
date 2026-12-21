@@ -30,12 +30,12 @@
     "state_running": "En cours d'exécution",
     "state_not_running": "À l'arrêt",
     "state_unknown": "Inconnu",
-    "health_healthy": "sain",
-    "health_unhealthy": "non sain",
-    "health_starting": "démarrage",
+    "health_problems": "{num} problème | {num} problèmes",
+    "health_unhealthy": "Non sain",
+    "health_starting": "Démarrage",
     "upstream_mode": "DNS amont",
     "upstream_recursive": "Récursif avec Unbound",
-    "upstream_pihole": "Serveurs amont définis dans Pi-hole",
+    "upstream_pihole": "Défini dans Pi-hole",
     "dns_port": "Port DNS 53",
     "dns_port_bound": "À l'écoute",
     "dns_port_not_bound": "Pas à l'écoute",
@@ -116,6 +116,7 @@
     "404": "Ressource introuvable",
     "cannot_retrieve_module_info": "Impossible de récupérer les informations du module",
     "cannot_retrieve_installed_modules": "Impossible de récupérer les modules installés",
-    "cannot_retrieve_configuration": "Impossible de récupérer la configuration"
+    "cannot_retrieve_configuration": "Impossible de récupérer la configuration",
+    "cannot_retrieve_health": "Impossible de récupérer l'état de santé"
   }
 }

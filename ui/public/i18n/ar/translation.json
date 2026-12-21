@@ -30,12 +30,12 @@
     "state_running": "قيد التشغيل",
     "state_not_running": "غير قيد التشغيل",
     "state_unknown": "غير معروف",
-    "health_healthy": "سليم",
+    "health_problems": "{num} مشكلة | {num} مشكلات",
     "health_unhealthy": "غير سليم",
     "health_starting": "قيد البدء",
     "upstream_mode": "DNS الأعلى",
     "upstream_recursive": "تكراري مع Unbound",
-    "upstream_pihole": "خوادم المصدر المحددة في Pi-hole",
+    "upstream_pihole": "محدد في Pi-hole",
     "dns_port": "منفذ DNS 53",
     "dns_port_bound": "يستمع",
     "dns_port_not_bound": "لا يستمع",
@@ -116,6 +116,7 @@
     "404": "المورد غير موجود",
     "cannot_retrieve_module_info": "لا يمكن استرداد معلومات الوحدة",
     "cannot_retrieve_installed_modules": "لا يمكن استرداد الوحدات المثبتة",
-    "cannot_retrieve_configuration": "لا يمكن استرداد التكوين"
+    "cannot_retrieve_configuration": "لا يمكن استرداد التكوين",
+    "cannot_retrieve_health": "لا يمكن استرداد حالة السلامة"
   }
 }
