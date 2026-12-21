@@ -36,7 +36,8 @@ api-cli run module/pihole1/configure-module --data - <<EOF
   "http2https": true,
   "lets_encrypt": false,
   "webpassword": "Choose,a-Pass1",
-  "recursive_resolution": true
+  "recursive_resolution": true,
+  "dot_enabled": false
 }
 EOF
 ```
@@ -54,6 +55,8 @@ EOF
   **Change the web password** to set a new one.
 - `recursive_resolution`: resolve names with the Unbound resolver of the module (true/false). Leave
   it out to keep the current choice. See [Upstream DNS servers](#upstream-dns-servers).
+- `dot_enabled`: answer DNS over TLS on port 853 (true/false). Needs `lets_encrypt` true. Leave it
+  out to keep the current choice. See [DNS over TLS](#dns-over-tls).
 
 Saving restarts Pi-hole. DNS answers stop for a few seconds.
 
@@ -127,6 +130,34 @@ same list on the switch, so Pi-hole keeps answering.
 
 An install updated from a version without this option keeps its upstream servers, and the option
 is off. Turn it on in the Settings page when you want it.
+
+## DNS over TLS
+
+The **DNS over TLS** option of the Settings page answers encrypted DNS queries on port 853, TCP.
+Android Private DNS and other DoT clients can use it. A new install has the option off, and port
+853 stays closed.
+
+Turn on **Let's Encrypt** first. DoT clients check the certificate, and the module refuses
+`dot_enabled` true when `lets_encrypt` is false. Port 853 serves the certificate of the host name
+of the Settings page, the same one as the web admin. Point the DoT clients to this name. When
+Traefik renews the certificate, port 853 follows it.
+
+When the option is on, the module opens 853/tcp in the node firewall. Turn it off to close it.
+Port 53 stays open in both cases.
+
+A small TLS proxy in the pod receives the DoT queries and passes them to Pi-hole, so the block
+lists still apply. Pi-hole sees every DoT query coming from `127.0.0.1`:
+
+- The query log shows `127.0.0.1` as client for every DoT query.
+- Per-client groups do not apply to DoT clients. They get the default group.
+- All DoT queries share one rate limit bucket. Pi-hole allows 1000 queries per 60 seconds per
+  client by default (`dns.rateLimit`). With many DoT devices, raise it in the web admin,
+  **Settings > All settings > DNS**.
+
+If another process already holds port 853 on the node, the Settings page shows a warning and
+the save fails with the validation error `dot_port_in_use`. `get-configuration` returns
+`dot_port_bound: true` in that case. Find the process with `ss -ltnp 'sport = :853'`, stop it,
+then save again. Pi-hole keeps running on port 53 meanwhile.
 
 ## No DHCP from Pi-hole
 
