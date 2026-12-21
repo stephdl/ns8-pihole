@@ -65,6 +65,16 @@ api-cli run module/pihole1/get-configuration
 
 It never returns the web password.
 
+## Status page
+
+The health card of the Status page shows the state of Pi-hole, Unbound and the pod, the upstream
+mode and whether port 53 is listening. A warning shows on top when Unbound is not running or not
+healthy. Read the same data with:
+
+```sh
+api-cli run module/pihole1/get-health --data '{}'
+```
+
 ## The web admin
 
 Open `https://pihole.example.org/admin`, or the **Open pihole** button of the Status page, and log
