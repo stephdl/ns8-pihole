@@ -195,6 +195,12 @@ runagent -m pihole1 podman exec pihole-unbound drill -D -p 5335 example.org @127
 `rcode: SERVFAIL` here, and an answer from a public resolver, mean Unbound rejects the signature.
 The owner of the domain must fix it. Until then, turn the option off if the name is needed.
 
+Unbound logs each failure with its reason. Look for the name in the journal:
+
+```sh
+journalctl -t pihole1 | grep -E 'SERVFAIL|validation failure' | grep example.org
+```
+
 ### Backup, restore and update
 
 The choice is saved with the module settings and comes back with a restore or a clone. A backup
