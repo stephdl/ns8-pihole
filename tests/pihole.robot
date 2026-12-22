@@ -113,23 +113,6 @@ Check if port 53 is bound by the pihole pod on TCP and UDP
 Check if the services are running
     Services are active
 
-Check if get-health reports the containers
-    Wait Until Keyword Succeeds    120s    5s    Unbound is healthy in get-health
-    ${health} =    Read get-health
-    Should Be True    $health['pihole_app']['running']
-    Should Be True    $health['infra']['running']
-
-Check if get-health survives a stopped Unbound
-    ${rc} =    Execute Command
-    ...    runagent -m ${module_id} podman stop pihole-unbound
-    ...    return_rc=True  return_stdout=False
-    Should Be Equal As Integers    ${rc}  0
-    # systemd restarts Unbound at once: null, not running and starting all count
-    ${health} =    Read get-health
-    ${unbound} =    Set Variable    ${health}[pihole_unbound]
-    Should Be True    $unbound is None or not $unbound['running'] or $unbound['health'] != 'healthy'
-    Wait Until Keyword Succeeds    120s    5s    Unbound is healthy in get-health
-
 Check if Unbound is not published on the node
     ${output} =    Execute Command    ss -Hlntu
     Should Not Contain    ${output}    :5335
@@ -171,6 +154,30 @@ Check if enabling recursive resolution sets the upstream
     Should Be Equal    ${dnssec}    false
     Wait Until Keyword Succeeds    60s    5s    DNS server answers    udp
 
+Check if Unbound runs with recursive resolution on
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user is-enabled pihole-unbound.service
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    60s    5s    Unbound is active
+
+Check if get-health reports the containers
+    Wait Until Keyword Succeeds    120s    5s    Unbound is healthy in get-health
+    ${health} =    Read get-health
+    Should Be True    $health['pihole_app']['running']
+    Should Be True    $health['infra']['running']
+
+Check if get-health survives a stopped Unbound
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman stop pihole-unbound
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    # systemd restarts Unbound at once: null, not running and starting all count
+    ${health} =    Read get-health
+    ${unbound} =    Set Variable    ${health}[pihole_unbound]
+    Should Be True    $unbound is None or not $unbound['running'] or $unbound['health'] != 'healthy'
+    Wait Until Keyword Succeeds    120s    5s    Unbound is healthy in get-health
+
 Check if the DNS server recovers after an offline start
     # Loopback stays open, so the node can still query the pod while
     # the pod cannot reach the root servers. SSH is inbound and stays up.
@@ -201,6 +208,19 @@ Check if disabling recursive resolution restores the Pi-hole defaults
     Should Be Equal    ${dnssec}    true
     ${upstreams} =    Pi-hole setting    dns.upstreams
     Should Be Equal    ${upstreams}    ${DEFAULT_UPSTREAM}
+
+Check if Unbound stops with recursive resolution off
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user is-enabled pihole-unbound.service
+    ...    return_rc=True  return_stdout=False
+    Should Not Be Equal As Integers    ${rc}  0
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user is-active pihole-unbound.service
+    ...    return_rc=True  return_stdout=False
+    Should Not Be Equal As Integers    ${rc}  0
+    ${health} =    Read get-health
+    Should Be Equal    ${health}[pihole_unbound]    ${None}
+    Should Be True    $health['pihole_app']['running']
 
 Check if saving with the option off keeps the Pi-hole settings
     Set Pi-hole setting    dns.dnssec    false
@@ -486,7 +506,13 @@ Last released image
 
 Services are active
     ${rc} =    Execute Command
-    ...    runagent -m ${module_id} systemctl --user is-active pihole.service pihole-unbound.service pihole-app.service
+    ...    runagent -m ${module_id} systemctl --user is-active pihole.service pihole-app.service
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+Unbound is active
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user is-active pihole-unbound.service
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 

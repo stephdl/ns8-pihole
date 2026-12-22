@@ -77,7 +77,7 @@ It never returns the web password.
 
 The health card of the Status page shows the state of Pi-hole, Unbound and the pod, the upstream
 mode and whether port 53 is listening. A warning shows on top when Unbound is not running or not
-healthy. Read the same data with:
+healthy. With recursive resolution off, Unbound does not run and shows as disabled. Read the same data with:
 
 ```sh
 api-cli run module/pihole1/get-health --data '{}'
@@ -123,8 +123,8 @@ The answer shows `rcode: NOERROR` when Unbound resolves.
 
 ### Recursive resolution off
 
-When you switch the option from on to off, the module turns the Pi-hole DNSSEC check on and
-resets the upstream servers to the Pi-hole default, the Google servers `8.8.8.8` and `8.8.4.4`.
+Unbound does not run. When you switch the option from on to off, the module stops Unbound, turns
+the Pi-hole DNSSEC check on and resets the upstream servers to the Pi-hole default, the Google servers `8.8.8.8` and `8.8.4.4`.
 Set your own servers in the web admin, **Settings > DNS**, after the save.
 
 A save with the option already off changes nothing. The upstream servers and the DNSSEC choice you

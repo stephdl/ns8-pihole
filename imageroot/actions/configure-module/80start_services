@@ -14,7 +14,14 @@ exec 1>&2
 touch smarthost.env
 
 systemctl --user enable pihole.service
-services=(pihole.service pihole-unbound.service pihole-app.service)
+services=(pihole.service pihole-app.service)
+# Unbound runs only for recursive resolution: without it, a blocked port 53 makes its health check restart it forever
+if [[ "${RECURSIVE_RESOLUTION}" == "True" ]]; then
+    systemctl --user enable pihole-unbound.service
+    services+=(pihole-unbound.service)
+else
+    systemctl --user disable --now pihole-unbound.service
+fi
 # A restart starts the unit, so pihole-dot is restarted only when DoT is on
 if [[ "${DOT_ENABLED}" == "True" ]]; then
     services+=(pihole-dot.service)

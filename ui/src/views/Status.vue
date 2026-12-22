@@ -462,7 +462,8 @@ export default {
     },
     // health stays null until get-health completes, so no warning while loading or on error
     isUnboundUnhealthy() {
-      if (!this.health) {
+      // Unbound does not run when recursive resolution is off
+      if (!this.health || this.recursiveResolution !== true) {
         return false;
       }
       const unbound = this.health.pihole_unbound;
@@ -495,6 +496,15 @@ export default {
       return this.dnsPortsBound
         ? { text: this.$t("status.dns_port_bound"), status: "success" }
         : { text: this.$t("status.dns_port_not_bound"), status: "error" };
+    },
+    unboundState() {
+      if (this.recursiveResolution === null) {
+        return this.unknownState();
+      }
+      if (!this.recursiveResolution) {
+        return { text: this.$t("status.unbound_disabled"), status: "off" };
+      }
+      return this.containerState(this.health && this.health.pihole_unbound);
     },
     dotState() {
       if (this.dotEnabled === null) {
@@ -535,7 +545,7 @@ export default {
           {
             key: "unbound",
             label: "status.pihole_unbound",
-            ...this.containerState(health.pihole_unbound),
+            ...this.unboundState,
           },
           {
             key: "infra",
