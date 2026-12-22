@@ -201,6 +201,13 @@ Unbound logs each failure with its reason. Look for the name in the journal:
 journalctl -t pihole1 | grep -E 'SERVFAIL|validation failure' | grep example.org
 ```
 
+Unbound keeps a stale answer in its cache after the owner of a domain fixes it. Flush the name
+without a restart:
+
+```sh
+runagent -m pihole1 podman exec pihole-unbound unbound-control flush_zone example.org
+```
+
 ### Backup, restore and update
 
 The choice is saved with the module settings and comes back with a restore or a clone. A backup

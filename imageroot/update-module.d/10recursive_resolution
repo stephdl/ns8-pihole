@@ -12,3 +12,9 @@ import agent
 if os.getenv("RECURSIVE_RESOLUTION") is None:
     agent.set_env("RECURSIVE_RESOLUTION", "False")
     agent.dump_env()
+
+# pihole.service no longer pulls Unbound in, so the restart of the update starts it only when enabled
+if os.getenv("RECURSIVE_RESOLUTION") == "True":
+    agent.run_helper('systemctl', '--user', 'enable', 'pihole-unbound.service')
+else:
+    agent.run_helper('systemctl', '--user', 'disable', '--now', 'pihole-unbound.service')

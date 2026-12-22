@@ -35,4 +35,4 @@ PIDFile=%t/pihole-unbound.pid
 Type=forking
 
 [Install]
-WantedBy=default.target
+WantedBy=pihole.service
