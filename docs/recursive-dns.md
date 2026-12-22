@@ -183,7 +183,7 @@ Show the health of Unbound and its logs:
 
 ```sh
 runagent -m pihole1 podman ps
-journalctl -t pihole1 -f
+journalctl -t pihole-unbound -f
 ```
 
 A name fails on Pi-hole but works on a public resolver: check whether its DNSSEC is broken.
@@ -198,7 +198,7 @@ The owner of the domain must fix it. Until then, turn the option off if the name
 Unbound logs each failure with its reason. Look for the name in the journal:
 
 ```sh
-journalctl -t pihole1 | grep -E 'SERVFAIL|validation failure' | grep example.org
+journalctl -t pihole-unbound | grep -E 'SERVFAIL|validation failure' | grep example.org
 ```
 
 Unbound keeps a stale answer in its cache after the owner of a domain fixes it. Flush the name
