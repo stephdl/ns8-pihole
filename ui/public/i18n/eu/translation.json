@@ -26,6 +26,7 @@
     "health_title": "Osasun-egoera",
     "pihole_app": "Pi-hole",
     "pihole_unbound": "Unbound",
+    "unbound_disabled": "Desgaituta",
     "infra": "Pod",
     "state_running": "Exekutatzen",
     "state_not_running": "Ez dago exekutatzen",

@@ -26,6 +26,7 @@
     "health_title": "الحالة الصحية",
     "pihole_app": "Pi-hole",
     "pihole_unbound": "Unbound",
+    "unbound_disabled": "معطّل",
     "infra": "Pod",
     "state_running": "قيد التشغيل",
     "state_not_running": "غير قيد التشغيل",

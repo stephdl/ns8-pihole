@@ -26,6 +26,7 @@
     "health_title": "Estado de saúde",
     "pihole_app": "Pi-hole",
     "pihole_unbound": "Unbound",
+    "unbound_disabled": "Desativado",
     "infra": "Pod",
     "state_running": "Em execução",
     "state_not_running": "Não está em execução",

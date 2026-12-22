@@ -278,10 +278,16 @@ runagent -m pihole1 podman ps
 runagent -m pihole1 podman exec -ti pihole-app sh
 ```
 
-Follow the logs as root. The tag is the instance name:
+Follow all the logs of the instance as root:
 
 ```sh
-journalctl -t pihole1 -f
+journalctl _UID=$(id -u pihole1) -f
+```
+
+Each container logs under its own name. For example, only the logs of Unbound:
+
+```sh
+journalctl -t pihole-unbound -f
 ```
 
 The Settings page shows **A DNS server is running**: another service holds port 53 on the node.
