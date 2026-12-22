@@ -77,6 +77,9 @@ Check if pihole is updated
     Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
     # An upstream set by the admin before the update must survive it
     Set Pi-hole setting    dns.upstreams    '["9.9.9.9"]'
+    # The last release may predate recursive resolution or have it on: the update keeps either value
+    ${before} =    Recursive resolution setting
+    Set Suite Variable    ${RECURSIVE_BEFORE_UPDATE}    ${before}
     ${rc} =    Execute Command
     ...    api-cli run update-module --data '{"force":true,"module_url":"${IMAGE_URL}","instances":["${module_id}"]}'
     ...    return_rc=True  return_stdout=False
@@ -146,8 +149,8 @@ Check if Unbound is not published on the node
 Check if recursive resolution has the default of the scenario
     ${enabled} =    Recursive resolution setting
     IF    '${SCENARIO}' == 'update'
-        # An updated install keeps its upstream until the admin turns the option on
-        Should Be Equal    ${enabled}    ${FALSE}
+        # An update keeps the option and the upstream, it does not run configure-module
+        Should Be Equal    ${enabled}    ${RECURSIVE_BEFORE_UPDATE}
         ${upstreams} =    Pi-hole setting    dns.upstreams
         Should Be Equal    ${upstreams}    ${CUSTOM_UPSTREAM}
     ELSE
@@ -553,7 +556,8 @@ Recursive resolution setting
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     ${config} =    Evaluate    json.loads($output)    modules=json
-    RETURN    ${config}[recursive_resolution]
+    # A release older than the option has no such field, and resolves with its own upstream
+    RETURN    ${{ $config.get('recursive_resolution', False) }}
 
 Configure recursive resolution
     [Arguments]    ${value}
