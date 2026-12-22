@@ -60,6 +60,8 @@ Port 53 is the reason of `org.nethserver.max-per-node=1`.
 ### Systemd units
 
 `pihole.service` creates the pod and starts `pihole-unbound.service`, then `pihole-app.service`.
+`pihole-unbound.service` starts only while recursive resolution is on: `configure-module` enables
+it, or disables and stops it.
 The `pihole-app` container gets:
 
 | Setting | Value |
@@ -160,12 +162,13 @@ variables that `create-module` did not already set on the target.
 ## Update
 
 `update-module.d/10recursive_resolution` sets `RECURSIVE_RESOLUTION` to `False` when it is missing.
+It then enables `pihole-unbound.service` when the option is on, and disables it when it is off.
 `update-module.d/18dns_any_network` sets `DNS_ANY_NETWORK` to `False` when it is missing, then runs
 `bin/apply-dns-firewall`, so port 53 is limited to private networks without a configure. Core only logs a
 failed hook and the update goes on. Then the firewall stays as the script left it, until the next
 save of the Settings page applies it again.
-Then `update-module.d/20restart` restarts the pod on the new images. The pod now requires
-`pihole-unbound.service`, so the restart starts it too.
+Then `update-module.d/20restart` restarts the pod on the new images. The restart starts Unbound
+only when it is enabled.
 
 ## Actions
 

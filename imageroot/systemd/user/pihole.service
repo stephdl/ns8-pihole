@@ -10,7 +10,8 @@
 
 [Unit]
 Description=Podman pihole.service
-Requires=pihole-unbound.service pihole-app.service
+# pihole-unbound is enabled by configure-module only when recursive resolution is on
+Requires=pihole-app.service
 Before=pihole-unbound.service pihole-app.service
 
 [Service]
