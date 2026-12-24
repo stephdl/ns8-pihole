@@ -87,8 +87,12 @@ and `unbound/entrypoint.sh` come from the repository. Before Unbound starts, the
 
 Unbound keeps the anchor up to date in the volume with `auto-trust-anchor-file`. Short retry
 timers (`infra-host-ttl: 60`, `infra-keep-probing: yes`, `val-bogus-ttl: 30`) let it recover after
-a start without Internet. A podman health check queries the root zone with DNSSEC every 30
-seconds. After 3 failures podman restarts the container (`--health-on-failure restart`).
+a start without Internet.
+
+A podman health check asks Unbound for its version, `version.bind`, every 30 seconds. Unbound
+answers with a refusal, without Internet, and any answer passes. After 3 failures podman restarts
+the container (`--health-on-failure restart`). This is for a frozen Unbound, an outage does not
+restart it. `unbound-anchor` runs only at start, so an old trust anchor may need a restart by hand.
 
 ### Recursive resolution
 

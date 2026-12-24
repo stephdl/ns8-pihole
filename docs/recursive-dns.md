@@ -142,10 +142,15 @@ before it asks Unbound.
 ### Start without Internet
 
 When the node starts without Internet, Unbound logs
-`WARNING: trust anchor refresh failed, Unbound keeps the stored anchor` and starts anyway. A health
-check asks the root zone every 30 seconds. After 3 failures, podman restarts Unbound. Resolution
-comes back alone after the link is back, usually within two minutes. It can take a little longer
-when the link comes back right after a restart of Unbound.
+`WARNING: trust anchor refresh failed, Unbound keeps the stored anchor` and starts anyway. It
+keeps running during the outage. Pi-hole still answers the blocked names and its local records.
+Resolution comes back alone, usually within 30 seconds after the link is back.
+
+A health check asks Unbound for its version every 30 seconds, which needs no Internet. It restarts
+Unbound only when it is frozen.
+
+`unbound-anchor` runs only at start. If names still fail long after the link is back,
+restart Unbound: `runagent -m pihole1 systemctl --user restart pihole-unbound.service`.
 
 ```mermaid
 sequenceDiagram
@@ -154,13 +159,11 @@ sequenceDiagram
     Note over H,U: node starts, no Internet
     U->>U: keeps the stored trust anchor
     loop every 30 seconds, after a 60 seconds grace time
-        H->>U: root zone SOA, with DNSSEC
-        U-->>H: no answer
+        H->>U: version.bind
+        U-->>H: refused, healthy
     end
-    H->>U: 3 failures, restart
     Note over H,U: Internet is back
-    H->>U: root zone SOA, with DNSSEC
-    U-->>H: rcode NOERROR, healthy
+    Note over U: resolves again, no restart
 ```
 
 ### Check it
@@ -305,9 +308,9 @@ seconds. Until Unbound listens on 5335, the queries Pi-hole forwards fail.
 `unbound-anchor` exits 1 when it updated the anchor, which is a success. A failure can exit 0 and
 shows only in the verbose output, so the entrypoint also greps it for `fail` or `error`.
 
-The health check runs `drill -D -p 5335 . SOA @127.0.0.1` and wants `rcode: NOERROR`. It starts
-after 60 seconds, runs every 30 seconds with a 10 seconds timeout, and restarts the container
-after 3 failures (`--health-on-failure restart`).
+The health check runs `drill -p 5335 version.bind CH TXT @127.0.0.1` and accepts any `rcode`. It
+starts after 60 seconds, runs every 30 seconds with a 10 seconds timeout, and restarts the
+container after 3 failures (`--health-on-failure restart`).
 
 ### Setting the Pi-hole upstream
 
@@ -370,6 +373,7 @@ step.
 - an updated install has the option off and keeps its upstream,
 - DNS answers again within 120 seconds after a start without Internet, with outbound DNS and
   HTTPS blocked,
+- an outage of more than 3 minutes does not restart Unbound,
 - turning the option off turns `dns.dnssec` on and resets the upstream to `[ 8.8.8.8, 8.8.4.4 ]`,
 - saving again with the option off keeps `dns.dnssec` and an upstream set by hand,
 - the `unbound` volume is not in the backup.

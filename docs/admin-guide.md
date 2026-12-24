@@ -77,7 +77,8 @@ It never returns the web password.
 
 The health card of the Status page shows the state of Pi-hole, Unbound and the pod, the upstream
 mode and whether port 53 is listening. A warning shows on top when Unbound is not running or not
-healthy. With recursive resolution off, Unbound does not run and shows as disabled. Read the same data with:
+healthy. Healthy means that Unbound answers, not that the Internet is reachable. With recursive
+resolution off, Unbound does not run and shows as disabled. Read the same data with:
 
 ```sh
 api-cli run module/pihole1/get-health --data '{}'
@@ -111,9 +112,9 @@ your own upstream servers, turn the option off, then set them in the web admin.
 A new install has the option on.
 
 Unbound needs to reach the Internet on port 53, UDP and TCP. If the node starts without Internet,
-Unbound logs a warning and starts with the trust anchor it already has. A health check restarts it
-until it resolves again, so resolution comes back alone after the link is back, usually within
-two minutes. Check it with:
+Unbound logs a warning and starts with the trust anchor it already has. It keeps running during
+the outage, and resolution comes back alone, usually within 30 seconds after the link is back.
+Check it with:
 
 ```sh
 runagent -m pihole1 podman exec pihole-unbound drill -D -p 5335 . SOA @127.0.0.1
