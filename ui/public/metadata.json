@@ -10,7 +10,7 @@
     "pt_BR": "O Pi-hole bloqueia anúncios e rastreadores da Internet no nível da rede, funcionando como um sumidouro DNS",
     "eu": "Pi-hole-k iragarkiak eta Interneteko jarraitzaileak blokeatzen ditu sare mailan, DNS hustubide gisa jardunez"
   },
-  "categories": [],
+  "categories": ["security"],
   "authors": [
     {
       "name": "Stephane de Labrusse",
@@ -19,7 +19,7 @@
   ],
   "docs": {
     "documentation_url": "https://docs.pi-hole.net/",
-    "bug_url": "https://github.com/stephdl/ns8-pihole/issues",
+    "bug_url": "https://github.com/stephdl/dev/issues",
     "code_url": "https://github.com/stephdl/ns8-pihole"
   },
   "upstream_name": "Pi-hole and Unbound versions set automatically",
