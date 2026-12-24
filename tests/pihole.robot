@@ -179,12 +179,7 @@ Check if get-health survives a stopped Unbound
     Wait Until Keyword Succeeds    120s    5s    Unbound is healthy in get-health
 
 Check if the DNS server recovers after an offline start
-    # Loopback stays open, so the node can still query the pod while
-    # the pod cannot reach the root servers. SSH is inbound and stays up.
-    ${output}  ${rc} =    Execute Command
-    ...    nft 'add table inet robot_offline { chain out { type filter hook output priority 0; oifname "lo" accept; tcp dport { 53, 80, 443 } drop; udp dport { 53, 443 } drop; }; }' 2>&1
-    ...    return_rc=True
-    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Cut the Internet access
     ${rc} =    Execute Command
     ...    runagent -m ${module_id} systemctl --user restart pihole.service
     ...    return_rc=True  return_stdout=False
@@ -198,6 +193,38 @@ Check if the DNS server recovers after an offline start
     # No manual action: Unbound must find the root servers again by itself
     Wait Until Keyword Succeeds    120s    5s    DNS server answers    udp
     [Teardown]    Execute Command    nft delete table inet robot_offline
+
+Check if a start without Internet does not restart Unbound
+    Cut the Internet access
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user restart pihole.service
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    60s    5s    Unbound answers its health question
+    Wait Until Keyword Succeeds    60s    5s    Pi-hole answers its own name
+    ${started} =    Unbound start time
+    # The old health check restarted Unbound after about 165 s offline: a shorter watch proves nothing
+    ${age} =    Set Variable    0
+    WHILE    ${age} < 200
+        Sleep    5s
+        ${current} =    Unbound start time
+        Should Be Equal    ${current}    ${started}    msg=Unbound was restarted while offline
+        Pi-hole answers its own name
+        ${age} =    Execute Command    echo $(( $(date +%s) - ${started} ))
+    END
+    Unbound is healthy in get-health
+    ${rc} =    Execute Command    nft delete table inet robot_offline
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    30s    5s    Unbound validates a signed name
+    Wait Until Keyword Succeeds    30s    5s    DNS server answers    udp
+    ${current} =    Unbound start time
+    Should Be Equal    ${current}    ${started}    msg=Unbound was restarted after the outage
+    # The next cases need a working resolver, even when this one fails
+    [Teardown]    Run Keywords
+    ...    Execute Command    nft delete table inet robot_offline
+    ...    AND    Wait Until Keyword Succeeds    120s    5s    DNS server answers    udp
+    ...    AND    Wait Until Keyword Succeeds    120s    5s    Unbound is healthy in get-health
 
 Check if disabling recursive resolution restores the Pi-hole defaults
     Set Pi-hole setting    dns.upstreams    '["9.9.9.9"]'
@@ -515,6 +542,43 @@ Unbound is active
     ...    runagent -m ${module_id} systemctl --user is-active pihole-unbound.service
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
+
+Cut the Internet access
+    # Loopback stays open, so the node can still query the pod while
+    # the pod cannot reach the root servers. SSH is inbound and stays up.
+    ${output}  ${rc} =    Execute Command
+    ...    nft 'add table inet robot_offline { chain out { type filter hook output priority 0; oifname "lo" accept; tcp dport { 53, 80, 443 } drop; udp dport { 53, 443 } drop; }; }' 2>&1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+
+Unbound start time
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman inspect pihole-unbound --format '{{.State.StartedAt.Unix}}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    RETURN    ${output.strip()}
+
+Unbound answers its health question
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-unbound drill -p 5335 version.bind CH TXT @127.0.0.1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    rcode:
+
+Unbound validates a signed name
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-unbound drill -D -p 5335 www.nic.cz @127.0.0.1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    rcode: NOERROR
+    Should Match Regexp    ${output}    ;; flags:[^;]* ad[ ;]
+
+Pi-hole answers its own name
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-app dig +short +time=5 +tries=1 pi.hole @127.0.0.1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Not Be Empty    ${output}
 
 Read get-health
     ${output}  ${rc} =    Execute Command
