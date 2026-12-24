@@ -41,8 +41,9 @@ You may notice two things:
 - The first visit to a site nobody on the network has visited can take a fraction of a second
   more. Unbound must ask several servers. The next visits come from its cache.
 - Unbound checks the signatures of the domains that sign their DNS, called DNSSEC. When a
-  signature is wrong, the name does not resolve at all, while it may work on another network. The
-  device shows an error like "server not found". Tell the administrator the name and the time.
+  signature is wrong, the name does not resolve, while it may work on another network. The device
+  shows an error like "server not found". Tell the administrator the name and the time. An old
+  answer can hide the problem for up to one day.
 
 ## For the administrator
 
@@ -63,7 +64,7 @@ flowchart LR
 
 With the option on, Pi-hole sends every name it does not block and does not know to Unbound, and
 only to Unbound. There is no fallback to a public resolver. If Unbound cannot resolve, the devices
-get no answer.
+get the last known answer for up to one day, or no answer.
 
 With the option off, Pi-hole uses the upstream servers set in the web admin,
 **Settings > DNS**. The switch from on to off resets them and turns the Pi-hole DNSSEC check on,
@@ -166,6 +167,13 @@ sequenceDiagram
     Note over U: resolves again, no restart
 ```
 
+### Internet outage
+
+When the Internet goes down, the names still in the cache keep answering for up to one day after
+their TTL. The first answer can take 2 seconds. Names nobody asked before do not resolve. The
+blocked names stay blocked. A restart empties the cache. When the link is back, a fresh answer can
+take about 30 seconds to replace the old one.
+
 ### Check it
 
 Ask Unbound directly:
@@ -189,6 +197,8 @@ runagent -m pihole1 podman ps
 journalctl -t pihole-unbound -f
 ```
 
+An old answer can hide a broken DNSSEC for up to one day. Flush the name first, see below.
+
 A name fails on Pi-hole but works on a public resolver: check whether its DNSSEC is broken.
 
 ```sh
@@ -204,12 +214,16 @@ Unbound logs each failure with its reason. Look for the name in the journal:
 journalctl -t pihole-unbound | grep -E 'SERVFAIL|validation failure' | grep example.org
 ```
 
-Unbound keeps a stale answer in its cache after the owner of a domain fixes it. Flush the name
-without a restart:
+Unbound and Pi-hole both keep old answers, for example after the owner of a domain fixes it. Drop
+the name in Unbound, then empty the cache of Pi-hole, in this order:
 
 ```sh
-runagent -m pihole1 podman exec pihole-unbound unbound-control flush_zone example.org
+runagent -m pihole1 podman exec pihole-unbound unbound-control flush example.org
+runagent -m pihole1 podman exec pihole-app pihole reloaddns
 ```
+
+`flush` drops this exact name only. Do not use `flush_zone`: it keeps the answers that have already
+expired. During an outage, a flushed name stops answering.
 
 ### Backup, restore and update
 
@@ -264,7 +278,7 @@ sequenceDiagram
     A-->>U: 93.184.215.14 + RRSIG
     Note over U: checks the chain of signatures up to root.key
     U-->>P: 93.184.215.14, AD bit set
-    Note over U: a bad signature gives SERVFAIL instead
+    Note over U: a bad signature gives SERVFAIL, or the old answer if there is one
 ```
 
 The settings of `unbound.conf` behind it:
@@ -278,6 +292,7 @@ The settings of `unbound.conf` behind it:
 | `harden-glue`, `harden-dnssec-stripped` | drop out-of-zone glue, and answers whose signatures were removed |
 | `edns-buffer-size: 1232` | no fragmented UDP, large answers go over TCP |
 | `prefetch: yes` | popular names are refreshed before their cache entry expires |
+| `serve-expired: yes` | when no fresh answer comes in 1.8 seconds, the last known one is served, for up to one day after its TTL |
 | `private-address: ...` | answers pointing to the listed LAN ranges are dropped, against DNS rebinding. Loopback and `100.64.0.0/10` are not listed |
 | `auto-trust-anchor-file` | the root key is kept up to date in the `unbound` volume (RFC 5011) |
 | `infra-host-ttl: 60`, `infra-keep-probing: yes`, `val-bogus-ttl: 30` | short timers, so Unbound recovers fast after a start without Internet |
@@ -374,6 +389,7 @@ step.
 - DNS answers again within 120 seconds after a start without Internet, with outbound DNS and
   HTTPS blocked,
 - an outage of more than 3 minutes does not restart Unbound,
+- in an outage, a name whose TTL is over still answers from Unbound, and a denied name stays blocked,
 - turning the option off turns `dns.dnssec` on and resets the upstream to `[ 8.8.8.8, 8.8.4.4 ]`,
 - saving again with the option off keeps `dns.dnssec` and an upstream set by hand,
 - the `unbound` volume is not in the backup.

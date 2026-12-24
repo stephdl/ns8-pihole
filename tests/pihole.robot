@@ -17,6 +17,7 @@ ${UNBOUND_UPSTREAM}    [ 127.0.0.1#5335 ]
 ${CUSTOM_UPSTREAM}     [ 9.9.9.9 ]
 ${DEFAULT_UPSTREAM}    [ 8.8.8.8, 8.8.4.4 ]
 ${DOT_DENIED}          dot-denied.ns8-ci.test
+${OFFLINE_DENIED}    offline-denied.ns8-ci.test
 # The rules that open 53 to private networks, as firewall-cmd --list-rich-rules prints them
 @{DNS_RICH_RULES}
 ...    rule family="ipv4" source address="10.0.0.0/8" port port="53" protocol="tcp" accept
@@ -225,6 +226,40 @@ Check if a start without Internet does not restart Unbound
     ...    Execute Command    nft delete table inet robot_offline
     ...    AND    Wait Until Keyword Succeeds    120s    5s    DNS server answers    udp
     ...    AND    Wait Until Keyword Succeeds    120s    5s    Unbound is healthy in get-health
+
+Check if expired and denied names answer during an outage
+    # A short TTL lets the name expire. Only names cached from now on get it, so flush first.
+    Unbound control    set_option cache-max-ttl: 5
+    Unbound control    flush nethserver.org
+    Empty the Pi-hole DNS cache
+    ${output} =    Pi-hole lookup    +short nethserver.org
+    ${address} =    Set Variable    ${output.splitlines()}[-1]
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-app pihole deny ${OFFLINE_DENIED}
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Sleep    6s
+    Cut the Internet access
+    # Pi-hole keeps its own old copy for an hour, which would answer even without serve-expired
+    Empty the Pi-hole DNS cache
+    ${before} =    Expired answers count
+    # dig fails after 3 s without an answer
+    ${output} =    Pi-hole lookup    nethserver.org
+    Should Contain    ${output}    status: NOERROR
+    Should Contain    ${output}    ${address}
+    # Pi-hole marks an answer from its own copy this way
+    Should Not Contain    ${output}    Stale Answer
+    ${after} =    Expired answers count
+    Should Be True    ${after} > ${before}    msg=the answer did not come from the expired cache of Unbound
+    ${output} =    Pi-hole lookup    +short ${OFFLINE_DENIED}
+    Should Be Equal    ${output}    0.0.0.0
+    # The restart resets the TTL option and drops the old answers
+    [Teardown]    Run Keywords
+    ...    Execute Command    nft delete table inet robot_offline
+    ...    AND    Execute Command    runagent -m ${module_id} podman exec pihole-app pihole deny remove ${OFFLINE_DENIED}
+    ...    AND    Execute Command    runagent -m ${module_id} systemctl --user restart pihole-unbound.service
+    ...    AND    Empty the Pi-hole DNS cache
+    ...    AND    Wait Until Keyword Succeeds    120s    5s    DNS server answers    udp
 
 Check if disabling recursive resolution restores the Pi-hole defaults
     Set Pi-hole setting    dns.upstreams    '["9.9.9.9"]'
@@ -579,6 +614,35 @@ Pi-hole answers its own name
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     Should Not Be Empty    ${output}
+
+Unbound control
+    [Arguments]    ${command}
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-unbound unbound-control ${command}
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    RETURN    ${output}
+
+Expired answers count
+    ${output} =    Unbound control    stats_noreset
+    ${count} =    Evaluate    re.search(r'^total\\.num\\.expired=(\\d+)', $output, re.M).group(1)    modules=re
+    RETURN    ${count}
+
+Empty the Pi-hole DNS cache
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-app pihole reloaddns
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    # FTL empties its cache a moment after the command returns
+    Sleep    2s
+
+Pi-hole lookup
+    [Arguments]    ${query}
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-app dig +time=3 +tries=1 ${query} @127.0.0.1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    RETURN    ${output.strip()}
 
 Read get-health
     ${output}  ${rc} =    Execute Command
