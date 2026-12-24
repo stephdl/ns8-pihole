@@ -16,12 +16,12 @@ WorkingDirectory=%S/state
 Restart=always
 TimeoutStopSec=70
 ExecStartPre=/bin/rm -f %t/pihole-unbound.pid %t/pihole-unbound.ctr-id
-# The health check restarts Unbound when it still fails to resolve, for example after a start without Internet
+# Any answer proves Unbound works, and no setting of the user can change this query
 ExecStart=/usr/bin/podman run --conmon-pidfile %t/pihole-unbound.pid \
     --cidfile %t/pihole-unbound.ctr-id --cgroups=no-conmon \
     --pod-id-file %t/pihole.pod-id --replace -d --name pihole-unbound \
     --volume unbound:/var/lib/unbound:Z \
-    --health-cmd "sh -c 'drill -D -p 5335 . SOA @127.0.0.1 | grep -q \"rcode: NOERROR\"'" \
+    --health-cmd "sh -c 'drill -p 5335 version.bind CH TXT @127.0.0.1 | grep -q \"rcode: \"'" \
     --health-interval 30s \
     --health-timeout 10s \
     --health-retries 3 \

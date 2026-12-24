@@ -15,7 +15,7 @@ touch smarthost.env
 
 systemctl --user enable pihole.service
 services=(pihole.service pihole-app.service)
-# Unbound runs only for recursive resolution: without it, a blocked port 53 makes its health check restart it forever
+# Unbound runs only for recursive resolution: with the option off, Pi-hole does not use it
 if [[ "${RECURSIVE_RESOLUTION}" == "True" ]]; then
     systemctl --user enable pihole-unbound.service
     services+=(pihole-unbound.service)
