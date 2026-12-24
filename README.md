@@ -81,6 +81,7 @@ Add `RUN_UI_TESTS=true` to also run the cases tagged `ui`.
 
 The unit tests of the module code live in [tests/unit/](tests/unit/). They need only podman and run
 on Python 3.11 and 3.13, the versions of the NS8 core. The CI runs them before each image build.
+`tests/unit/run.sh unbound` checks `unbound/unbound.conf` with the Unbound version of the image.
 
 ```sh
 tests/unit/run.sh
