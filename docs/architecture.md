@@ -89,6 +89,11 @@ Unbound keeps the anchor up to date in the volume with `auto-trust-anchor-file`.
 timers (`infra-host-ttl: 60`, `infra-keep-probing: yes`, `val-bogus-ttl: 30`) let it recover after
 a start without Internet.
 
+`serve-expired: yes` keeps an answer usable for 86400 seconds after its TTL. Unbound first tries
+for a fresh one for 1800 ms, then sends the old one with a TTL of 30 at most. These three values
+are Unbound defaults, and a unit test checks them. Pi-hole has its own cache in front: for one hour
+after the TTL (`dns.cache.optimizer`), it gives its old copy at once and asks Unbound behind.
+
 A podman health check asks Unbound for its version, `version.bind`, every 30 seconds. Unbound
 answers with a refusal, without Internet, and any answer passes. After 3 failures podman restarts
 the container (`--health-on-failure restart`). This is for a frozen Unbound, an outage does not

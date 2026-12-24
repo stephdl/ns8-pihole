@@ -114,6 +114,11 @@ A new install has the option on.
 Unbound needs to reach the Internet on port 53, UDP and TCP. If the node starts without Internet,
 Unbound logs a warning and starts with the trust anchor it already has. It keeps running during
 the outage, and resolution comes back alone, usually within 30 seconds after the link is back.
+
+During an outage, the names still in the cache keep answering for up to one day. An old answer can
+also hide a domain whose DNSSEC is broken: [flush its name](recursive-dns.md#check-it) to see the
+failure.
+
 Check it with:
 
 ```sh
