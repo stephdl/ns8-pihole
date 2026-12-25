@@ -172,7 +172,8 @@ sequenceDiagram
 When the Internet goes down, the names still in the cache keep answering for up to one day after
 their TTL. The first answer can take 2 seconds. Names nobody asked before do not resolve. The
 blocked names stay blocked. A restart empties the cache. When the link is back, a fresh answer can
-take about 30 seconds to replace the old one.
+take about 30 seconds to replace the old one. The Status page shows **Internet blocked** during
+the outage.
 
 ### Check it
 
@@ -389,6 +390,8 @@ step.
 - DNS answers again within 120 seconds after a start without Internet, with outbound DNS and
   HTTPS blocked,
 - an outage of more than 3 minutes does not restart Unbound,
+- `get-health` reports the outgoing port 53 as `ok`, `blocked` during an outage, and null with the
+  option off,
 - in an outage, a name whose TTL is over still answers from Unbound, and a denied name stays blocked,
 - turning the option off turns `dns.dnssec` on and resets the upstream to `[ 8.8.8.8, 8.8.4.4 ]`,
 - saving again with the option off keeps `dns.dnssec` and an upstream set by hand,

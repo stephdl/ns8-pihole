@@ -77,8 +77,14 @@ It never returns the web password.
 
 The health card of the Status page shows the state of Pi-hole, Unbound and the pod, the upstream
 mode and whether port 53 is listening. A warning shows on top when Unbound is not running or not
-healthy. Healthy means that Unbound answers, not that the Internet is reachable. With recursive
-resolution off, Unbound does not run and shows as disabled. Read the same data with:
+healthy. Healthy means that Unbound answers, not that the Internet is reachable.
+
+**Outgoing DNS (port 53)** tells whether Unbound can reach the Internet. **Internet blocked** means
+that no root server answers on port 53, over UDP or TCP. The page then takes about 12 seconds to
+show the health, and nothing is restarted. Load the page again after the outage.
+
+With recursive resolution off, Unbound does not run and shows as disabled, and the outgoing port 53
+is not checked. Read the same data with:
 
 ```sh
 api-cli run module/pihole1/get-health --data '{}'

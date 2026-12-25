@@ -175,6 +175,7 @@ Check if get-health reports the containers
     ${health} =    Read get-health
     Should Be True    $health['pihole_app']['running']
     Should Be True    $health['infra']['running']
+    Should Be Equal    ${health}[dns][outgoing_53]    ok
 
 Check if get-health survives a stopped Unbound
     ${rc} =    Execute Command
@@ -221,12 +222,15 @@ Check if a start without Internet does not restart Unbound
         Pi-hole answers its own name
         ${age} =    Execute Command    echo $(( $(date +%s) - ${started} ))
     END
-    Unbound is healthy in get-health
+    ${health} =    Unbound is healthy in get-health
+    Should Be Equal    ${health}[dns][outgoing_53]    blocked
     ${rc} =    Execute Command    nft delete table inet robot_offline
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
     Wait Until Keyword Succeeds    30s    5s    Unbound validates a signed name
     Wait Until Keyword Succeeds    30s    5s    DNS server answers    udp
+    ${health} =    Read get-health
+    Should Be Equal    ${health}[dns][outgoing_53]    ok
     ${current} =    Unbound start time
     Should Be Equal    ${current}    ${started}    msg=Unbound was restarted after the outage
     # The next cases need a working resolver, even when this one fails
@@ -290,6 +294,7 @@ Check if Unbound stops with recursive resolution off
     Should Not Be Equal As Integers    ${rc}  0
     ${health} =    Read get-health
     Should Be Equal    ${health}[pihole_unbound]    ${None}
+    Should Be Equal    ${health}[dns][outgoing_53]    ${None}
     Should Be True    $health['pihole_app']['running']
 
 Check if saving with the option off keeps the Pi-hole settings
@@ -665,6 +670,7 @@ Unbound is healthy in get-health
     Should Not Be Equal    ${unbound}    ${None}
     Should Be True    $unbound['running']
     Should Be Equal    ${unbound}[health]    healthy
+    RETURN    ${health}
 
 DNS answer count
     [Arguments]    ${protocol}

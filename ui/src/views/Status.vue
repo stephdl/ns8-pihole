@@ -497,6 +497,17 @@ export default {
         ? { text: this.$t("status.dns_port_bound"), status: "success" }
         : { text: this.$t("status.dns_port_not_bound"), status: "error" };
     },
+    outgoingState() {
+      const dns = this.health && this.health.dns;
+      if (dns && dns.outgoing_53 === "ok") {
+        return { text: this.$t("status.outgoing_ok"), status: "success" };
+      }
+      if (dns && dns.outgoing_53 === "blocked") {
+        return { text: this.$t("status.internet_blocked"), status: "error" };
+      }
+      // not unknown, which would hide the summary
+      return { text: this.$t("status.not_checked"), status: "off" };
+    },
     unboundState() {
       if (this.recursiveResolution === null) {
         return this.unknownState();
@@ -534,6 +545,11 @@ export default {
             key: "upstream",
             label: "status.upstream_mode",
             ...this.upstreamState,
+          },
+          {
+            key: "outgoing_53",
+            label: "status.outgoing_53",
+            ...this.outgoingState,
           },
         ],
         [
