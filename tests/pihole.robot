@@ -9,7 +9,7 @@ ${TEST_PASSWORD}    Nethesis,1234
 # Prefix only: the title ends with the container hostname.
 ${PIHOLE_TITLE}     <title>Pi-hole${SPACE}
 ${LOGIN_FORM}       <form id="loginform">
-# install tests the image on a clean node, update upgrades the last release to it.
+# install tests the image on a clean node, update upgrades the forge release to it.
 ${SCENARIO}         install
 # A query for nethserver.org A, sent to the port the pod publishes on the node
 ${DNS_QUERY}        q=b"\\x12\\x34\\x01\\x00\\x00\\x01"+b"\\x00"*6+b"\\x0anethserver\\x03org\\x00\\x00\\x01\\x00\\x01"
@@ -35,9 +35,11 @@ ${OFFLINE_DENIED}    offline-denied.ns8-ci.test
 
 *** Test Cases ***
 Check if pihole is installed correctly
-    # The update scenario starts from the last release, then upgrades it below
+    # The update scenario starts from the release published in the stephdl forge,
+    # then upgrades it below
     IF    '${SCENARIO}' == 'update'
-        ${image} =    Last released image
+        Enable the stephdl forge
+        ${image} =    Set Variable    pihole
     ELSE
         ${image} =    Set Variable    ${IMAGE_URL}
     END
@@ -46,6 +48,12 @@ Check if pihole is installed correctly
     Should Be Equal As Integers    ${rc}  0
     &{output} =    Evaluate    ${output}
     Set Suite Variable    ${module_id}    ${output.module_id}
+    # The forge may publish a tag before its release run ends: the update would then test nothing
+    IF    '${SCENARIO}' == 'update'
+        Should Not Be Equal    ${output.image_url}    ${IMAGE_URL}
+        ...    msg=the stephdl forge already installs ${IMAGE_URL}, there is nothing to update
+        ...    values=False
+    END
 
 Check if pihole can be configured
     # http2https false keeps the next case on plain HTTP.
@@ -78,7 +86,7 @@ Check if pihole is updated
     Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
     # An upstream set by the admin before the update must survive it
     Set Pi-hole setting    dns.upstreams    '["9.9.9.9"]'
-    # The last release may predate recursive resolution or have it on: the update keeps either value
+    # The forge release may predate recursive resolution or have it on: the update keeps either value
     ${before} =    Recursive resolution setting
     Set Suite Variable    ${RECURSIVE_BEFORE_UPDATE}    ${before}
     ${rc} =    Execute Command
@@ -90,7 +98,7 @@ Check if pihole is updated
 
 Check if the update restricts port 53
     Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
-    # The last release opened 53 to any network, the update hook restricts it without a configure
+    # The forge release may open 53 to any network, the update hook restricts it without a configure
     ${config} =    Read configuration
     Should Be Equal    ${config}[dns_any_network]    ${FALSE}
     Port 53 is limited to private networks
@@ -540,6 +548,13 @@ Check if pihole is removed correctly
     Should Not Be Equal As Integers    ${rc}  0
 
 *** Keywords ***
+Enable the stephdl forge
+    # The module is published there, not in the default NS8 repositories
+    ${rc} =    Execute Command
+    ...    api-cli run add-repository --data '{"name":"stephdl","url":"https://forge.de-labrusse.fr/ns8/updates/","status":true}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
 Login to cluster-admin
     New Page    https://${NODE_ADDR}/cluster-admin/
     Fill Text    text="Username"    ${CLUSTER_USER}
@@ -557,14 +572,6 @@ Pihole login page is served
     Should Be Equal As Integers    ${rc}  0
     Should Contain    ${output}    ${PIHOLE_TITLE}
     Should Contain    ${output}    ${LOGIN_FORM}
-
-Last released image
-    # IMAGE_URL names the branch build: the release is the highest x.y.z tag of the same repository
-    ${repository} =    Evaluate    $IMAGE_URL.rsplit(':', 1)[0]
-    ${tag} =    Execute Command
-    ...    podman search --list-tags --limit 1000 --format '{{.Tag}}' ${repository} | grep -E '^[0-9]+\\.[0-9]+\\.[0-9]+$' | sort -V | tail -n 1
-    Should Not Be Empty    ${tag}
-    RETURN    ${repository}:${tag}
 
 Services are active
     ${rc} =    Execute Command
