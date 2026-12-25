@@ -140,6 +140,11 @@ does not land in Redis. The tests check it.
 | `state/password.env` | the web password |
 | `state/environment` | host, Let's Encrypt, redirection, recursive resolution, ports |
 
+`pihole-app` mounts the `etc` volume with `:z`. On an SELinux node, a list file downloaded by
+Pi-hole can keep the private label of its container. The next container cannot read it, and
+`pihole -g` then leaves an empty database. With `:z`, podman gives the shared label back to every
+file at each start.
+
 ## Smarthost
 
 Before each start, `discover-smarthost` writes the cluster smarthost settings to
@@ -178,6 +183,12 @@ failed hook and the update goes on. Then the firewall stays as the script left i
 save of the Settings page applies it again.
 Then `update-module.d/20restart` restarts the pod on the new images. The restart starts Unbound
 only when it is enabled.
+
+`update-module.d/30refill_gravity` runs after the restart. It runs `pihole -g` when the gravity
+database has no domain and at least one block list is enabled. It leaves a stopped instance alone.
+It waits 120 seconds at most for the container and for DNS, and `pihole -g` gets 300 seconds at
+most. `pihole -g` exits 0 even when every download fails, so the hook reads the database again to
+know the result. A failure is only a warning in the journal, and the update goes on.
 
 ## Actions
 
