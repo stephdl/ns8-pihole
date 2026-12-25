@@ -122,6 +122,29 @@ Check if port 53 is bound by the pihole pod on TCP and UDP
 Check if the services are running
     Services are active
 
+Check if a restart keeps the block lists
+    # Without SELinux enforcing, this case passes even if the volume labels are wrong
+    ${selinux} =    Execute Command    getenforce 2>/dev/null || echo absent
+    Log    SELinux: ${selinux}    console=True
+    # On a new instance, the first download may still run
+    Wait Until Keyword Succeeds    120s    5s    Block lists are filled
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user restart pihole.service
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    120s    5s    DNS server answers    udp
+    ${log} =    Pi-hole container log
+    Should Not Contain    ${log}    Permission denied
+    # The restart alone keeps the database: the next list update is what empties it
+    Update the block lists
+    Block lists are filled
+    ${domain} =    Query the block list database
+    ...    select domain from gravity where domain like '%.%' limit 1 offset 500
+    Should Not Be Empty    ${domain}
+    # FTL loads the new database a moment after the command returns
+    Wait Until Keyword Succeeds    30s    2s    Domain is blocked    ${domain}
+    [Teardown]    Refill the block lists if empty
+
 Check if Unbound is not published on the node
     ${output} =    Execute Command    ss -Hlntu
     Should Not Contain    ${output}    :5335
@@ -518,6 +541,25 @@ Check if toggling port 53 leaves no stale rule
     END
     Wait Until Keyword Succeeds    30s    5s    DNS server answers    udp
 
+Check if the update refills an empty block list database
+    ${enabled} =    Query the block list database
+    ...    select count(*) from adlist where enabled=1 and type=0
+    Should Be True    ${enabled} > 0    msg=no block list is enabled, the update has nothing to refill
+    # As the FTL user, so the database keeps its owner. FTL may hold a lock for a moment.
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec --user pihole pihole-app pihole-FTL sqlite3 -cmd '.timeout 10000' /etc/pihole/gravity.db 'delete from gravity'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    ${count} =    Blocked domain count
+    Should Be Equal As Integers    ${count}  0
+    ${rc} =    Execute Command
+    ...    api-cli run update-module --data '{"force":true,"module_url":"${IMAGE_URL}","instances":["${module_id}"]}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    # No wait: the update must end with the lists in place
+    Block lists are filled
+    [Teardown]    Refill the block lists if empty
+
 Take screenshots of the module pages
     [Documentation]    Capture what cluster-admin shows, for the software center
     ...                entry. Tagged ui: the shared runner skips it unless
@@ -655,6 +697,58 @@ Pi-hole lookup
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     RETURN    ${output.strip()}
+
+Pi-hole container log
+    # The node sends the container logs to the journal, podman logs returns nothing
+    ${id}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman inspect pihole-app --format '{{.Id}}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${output}  ${rc} =    Execute Command
+    ...    journalctl CONTAINER_ID_FULL=${id.strip()} -o cat --no-pager
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Not Be Empty    ${output}
+    RETURN    ${output}
+
+Query the block list database
+    [Arguments]    ${sql}
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-app pihole-FTL sqlite3 -readonly /etc/pihole/gravity.db "${sql}"
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    RETURN    ${output.strip()}
+
+Blocked domain count
+    ${count} =    Query the block list database    select count(*) from gravity
+    RETURN    ${count}
+
+Block lists are filled
+    ${count} =    Blocked domain count
+    Should Be True    ${count} > 0    msg=the block list database is empty
+
+Update the block lists
+    # A list server that never answers would block pihole -g for ever
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec pihole-app timeout -s INT -k 10 300 pihole -g 2>&1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+
+Domain is blocked
+    [Arguments]    ${domain}
+    ${output} =    Pi-hole lookup    +short ${domain}
+    Should Be Equal    ${output}    0.0.0.0
+
+Refill the block lists if empty
+    Wait Until Keyword Succeeds    120s    5s    DNS server answers    udp
+    ${count} =    Blocked domain count
+    IF    ${count} == 0
+        # The container may be unable to replace a cached list with a wrong SELinux label
+        Execute Command
+        ...    runagent -m ${module_id} bash -c 'podman unshare find "$(podman volume inspect etc --format "{{.Mountpoint}}")/pihole/listsCache" -name "list.*" -delete'
+        Update the block lists
+        Block lists are filled
+    END
 
 Read get-health
     ${output}  ${rc} =    Execute Command
