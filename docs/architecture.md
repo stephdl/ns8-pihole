@@ -140,6 +140,11 @@ does not land in Redis. The tests check it.
 | `state/password.env` | the web password |
 | `state/environment` | host, Let's Encrypt, redirection, recursive resolution, ports |
 
+`pihole-app` mounts the `etc` volume with `:z`. On an SELinux node, a list file downloaded by
+Pi-hole can keep the private label of its container. The next container cannot read it, and
+`pihole -g` then leaves an empty database. With `:z`, podman gives the shared label back to every
+file at each start.
+
 ## Smarthost
 
 Before each start, `discover-smarthost` writes the cluster smarthost settings to

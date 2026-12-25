@@ -21,7 +21,7 @@ ExecStartPre=-runagent discover-smarthost
 ExecStart=/usr/bin/podman run --conmon-pidfile %t/pihole-app.pid \
     --cidfile %t/pihole-app.ctr-id --cgroups=no-conmon \
     --pod-id-file %t/pihole.pod-id --replace -d --name  pihole-app \
-    --volume etc:/etc \
+    --volume etc:/etc:z \
     --env TZ="UTC" \
     --env FTLCONF_webserver_api_password="${WEBPASSWORD}" \
     --env VIRTUAL_HOST="${TRAEFIK_HOST}" \
