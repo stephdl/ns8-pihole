@@ -6,13 +6,17 @@
 #
 
 #
-# Read the state and the health check of the containers of the pod.
+# Read the state and the health check of the containers of the pod, and probe the outgoing port 53.
 # Always exit 0: a part that cannot be read is null.
 #
 
+import os
 import sys
 import json
 import subprocess
+
+# Root servers asked for the outgoing port 53 probe
+ROOT_SERVERS = ["198.41.0.4", "193.0.14.129"]
 
 
 def podman_inspect(kind, name):
@@ -61,13 +65,46 @@ def infra_container_id():
     return pod.get("InfraContainerID") or None
 
 
+def drill(args, wait):
+    """Run drill inside pihole-unbound, return its stdout or None when it fails."""
+    try:
+        proc = subprocess.run(
+            ["podman", "exec", "pihole-unbound", "timeout", str(wait), "drill"] + args,
+            capture_output=True, text=True, timeout=wait + 5,
+        )
+    except Exception as ex:
+        print(f"drill {' '.join(args)} failed: {ex}", file=sys.stderr)
+        return None
+    if proc.returncode != 0:
+        print(f"drill {' '.join(args)} returned {proc.returncode}: {proc.stderr.strip()}", file=sys.stderr)
+        return None
+    return proc.stdout
+
+
+def outgoing_53():
+    """ok when a root server answers a query over UDP or TCP, blocked otherwise."""
+    for server in ROOT_SERVERS:
+        for tcp in ([], ["-t"]):
+            # -o rd unsets the recursion desired bit, a root server answers with a referral or the SOA
+            out = drill(tcp + ["-o", "rd", "-p", "53", ".", "SOA", f"@{server}"], 3)
+            if out and "rcode:" in out:
+                return "ok"
+    return "blocked"
+
+
 infra_id = infra_container_id()
+unbound = container_health("pihole-unbound")
 
 result = {
     "pihole_app": container_health("pihole-app"),
-    "pihole_unbound": container_health("pihole-unbound"),
+    "pihole_unbound": unbound,
     "pihole_dot": container_health("pihole-dot"),
     "infra": container_health(infra_id) if infra_id else None,
 }
+
+# With the option off, Unbound does not use port 53
+recursive = os.getenv("RECURSIVE_RESOLUTION") == "True"
+running = bool(unbound and unbound["running"])
+result["dns"] = {"outgoing_53": outgoing_53() if recursive and running else None}
 
 json.dump(result, fp=sys.stdout)

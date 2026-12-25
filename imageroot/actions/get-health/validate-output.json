@@ -2,19 +2,21 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "Get pihole health",
     "$id": "http://nethserver.org/json-schema/task/output/pihole/get-health",
-    "description": "State and health check of the containers of the pihole pod. A part that cannot be read is null.",
+    "description": "State and health check of the containers of the pihole pod, and reachability of the outgoing port 53. A part that cannot be read is null.",
     "examples": [
         {
             "pihole_app": {"state": "running", "running": true, "health": null},
             "pihole_unbound": {"state": "running", "running": true, "health": "healthy"},
             "pihole_dot": {"state": "running", "running": true, "health": null},
-            "infra": {"state": "running", "running": true, "health": null}
+            "infra": {"state": "running", "running": true, "health": null},
+            "dns": {"outgoing_53": "ok"}
         },
         {
             "pihole_app": {"state": "running", "running": true, "health": null},
             "pihole_unbound": null,
             "pihole_dot": null,
-            "infra": {"state": "running", "running": true, "health": null}
+            "infra": {"state": "running", "running": true, "health": null},
+            "dns": {"outgoing_53": null}
         }
     ],
     "type": "object",
@@ -22,7 +24,8 @@
         "pihole_app",
         "pihole_unbound",
         "pihole_dot",
-        "infra"
+        "infra",
+        "dns"
     ],
     "definitions": {
         "container": {
@@ -53,6 +56,16 @@
         "pihole_app": {"$ref": "#/definitions/container"},
         "pihole_unbound": {"$ref": "#/definitions/container"},
         "pihole_dot": {"$ref": "#/definitions/container"},
-        "infra": {"$ref": "#/definitions/container"}
+        "infra": {"$ref": "#/definitions/container"},
+        "dns": {
+            "type": "object",
+            "required": ["outgoing_53"],
+            "properties": {
+                "outgoing_53": {
+                    "enum": ["ok", "blocked", null],
+                    "description": "blocked when no root server answers over UDP or TCP, null when recursive resolution is off or when Unbound does not run"
+                }
+            }
+        }
     }
 }
