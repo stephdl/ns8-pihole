@@ -184,6 +184,12 @@ save of the Settings page applies it again.
 Then `update-module.d/20restart` restarts the pod on the new images. The restart starts Unbound
 only when it is enabled.
 
+`update-module.d/30refill_gravity` runs after the restart. It runs `pihole -g` when the gravity
+database has no domain and at least one block list is enabled. It leaves a stopped instance alone.
+It waits 120 seconds at most for the container and for DNS, and `pihole -g` gets 300 seconds at
+most. `pihole -g` exits 0 even when every download fails, so the hook reads the database again to
+know the result. A failure is only a warning in the journal, and the update goes on.
+
 ## Actions
 
 | Action | Does |

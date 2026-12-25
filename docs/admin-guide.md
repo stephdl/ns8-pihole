@@ -256,6 +256,14 @@ The update to the version with the port 53 option limits port 53 to private netw
 save of the Settings page. A Pi-hole that answered clients outside these networks stops answering
 them. Turn on **Answer DNS on port 53 from any network** to open it again.
 
+If block lists are enabled but Pi-hole has no blocked domain left, the update downloads the lists
+again. This can add a few minutes to the update. If it fails, the update still succeeds and the
+journal of the node has a warning. Then download the lists by hand:
+
+```sh
+runagent -m pihole1 podman exec pihole-app pihole -g
+```
+
 ## Uninstall
 
 ```sh
