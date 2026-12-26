@@ -19,7 +19,7 @@ reponame="pihole"
 corepack_version=0.37.0
 # Pi-hole image, pulled by the module at install time
 # renovate: datasource=docker packageName=docker.io/pihole/pihole
-pihole_version=2026.11.0
+pihole_version=2026.12.0
 # Base image of the Unbound recursive resolver
 # renovate: datasource=docker packageName=docker.io/library/alpine
 alpine_version=3.25.1
