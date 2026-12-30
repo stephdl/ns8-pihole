@@ -49,10 +49,13 @@
     "dot_port_used": "مستخدم من قبل عملية أخرى",
     "unbound_warning_title": "Unbound غير سليم",
     "unbound_warning_description": "Unbound غير قيد التشغيل أو لم يجتز فحص الصحة بعد. قد يستغرق ذلك حتى دقيقة بعد البدء. لا يعمل الحل التكراري حتى يصبح Unbound سليمًا. إذا استمر هذا التحذير، فتحقق من سجلات النظام.",
-    "failed_services": "الخدمات الفاشلة",
     "all_services_running": "جميع الخدمات قيد التشغيل",
     "search_images": "البحث عن الصور",
-    "search_volumes": "البحث عن وحدات التخزين"
+    "search_volumes": "البحث عن وحدات التخزين",
+    "restart_application": "إعادة تشغيل التطبيق",
+    "restart_module_warning": "هل تريد بالتأكيد إعادة تشغيل {name}؟ ستكون الخدمة غير متاحة لفترة وجيزة أثناء إعادة التشغيل.",
+    "go_to_node_details": "الانتقال إلى تفاصيل العقدة",
+    "service_failed": "فشل"
   },
   "settings": {
     "title": "الإعدادات",
@@ -110,7 +113,8 @@
     "list-backup-repositories": "قائمة مستودعات النسخ الاحتياطي",
     "list-backups": "قائمة النسخ الاحتياطية",
     "list-installed-modules": "قائمة الوحدات المثبتة",
-    "get-health": "الحصول على الحالة الصحية"
+    "get-health": "الحصول على الحالة الصحية",
+    "restart-module": "إعادة تشغيل الوحدة"
   },
   "error": {
     "error": "خطأ",

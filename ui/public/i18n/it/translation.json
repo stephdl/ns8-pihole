@@ -49,10 +49,13 @@
     "dot_port_used": "Usata da un altro processo",
     "unbound_warning_title": "Unbound non è integro",
     "unbound_warning_description": "Unbound non è in esecuzione o non ha ancora superato il controllo di integrità. Può richiedere fino a un minuto dopo l'avvio. La risoluzione ricorsiva non funziona finché Unbound non è integro. Se questo avviso persiste, controlla i log di sistema.",
-    "failed_services": "Servizi falliti",
     "all_services_running": "Tutti i servizi sono in esecuzione",
     "search_images": "Cerca immagini",
-    "search_volumes": "Cerca volumi"
+    "search_volumes": "Cerca volumi",
+    "restart_application": "Riavvia l'applicazione",
+    "restart_module_warning": "Vuoi davvero riavviare {name}? Il servizio non sarà disponibile per qualche istante durante il riavvio.",
+    "go_to_node_details": "Vai ai dettagli del nodo",
+    "service_failed": "In errore"
   },
   "settings": {
     "title": "Impostazioni",
@@ -110,7 +113,8 @@
     "list-backup-repositories": "Elenco dei repository di backup",
     "list-backups": "Elenco dei backup",
     "list-installed-modules": "Elenco dei moduli installati",
-    "get-health": "Ottieni stato di salute"
+    "get-health": "Ottieni stato di salute",
+    "restart-module": "Riavvia il modulo"
   },
   "error": {
     "error": "Errore",

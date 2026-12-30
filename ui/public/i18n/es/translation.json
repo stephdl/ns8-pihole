@@ -49,10 +49,13 @@
     "dot_port_used": "Usado por otro proceso",
     "unbound_warning_title": "Unbound no está saludable",
     "unbound_warning_description": "Unbound no se está ejecutando o aún no ha superado su comprobación de salud. Puede tardar hasta un minuto después de un inicio. La resolución recursiva no funciona hasta que Unbound esté saludable. Si esta advertencia persiste, revise los registros del sistema.",
-    "failed_services": "Servicios con fallos",
     "all_services_running": "Todos los servicios se están ejecutando",
     "search_images": "Buscar imágenes",
-    "search_volumes": "Buscar volúmenes"
+    "search_volumes": "Buscar volúmenes",
+    "restart_application": "Reiniciar la aplicación",
+    "restart_module_warning": "¿Seguro que quiere reiniciar {name}? El servicio no estará disponible durante unos instantes.",
+    "go_to_node_details": "Ir a los detalles del nodo",
+    "service_failed": "Con fallos"
   },
   "settings": {
     "title": "Configuraciones",
@@ -110,7 +113,8 @@
     "list-backup-repositories": "Listar repositorios de copias de seguridad",
     "list-backups": "Listar copias de seguridad",
     "list-installed-modules": "Listar módulos instalados",
-    "get-health": "Obtener estado de salud"
+    "get-health": "Obtener estado de salud",
+    "restart-module": "Reiniciar el módulo"
   },
   "error": {
     "error": "Error",
