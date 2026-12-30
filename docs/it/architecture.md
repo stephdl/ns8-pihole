@@ -150,7 +150,7 @@ finisce in Redis. I test lo controllano.
 | volume `etc` | l'intero `/etc` del container: impostazioni di Pi-hole, liste, database delle query |
 | volume `unbound` | il trust anchor DNSSEC root di Unbound, non incluso nel backup |
 | `state/password.env` | la password web |
-| `state/environment` | host, Let's Encrypt, reindirizzamento, risoluzione ricorsiva, porte |
+| `state/environment` | host, Let's Encrypt, risoluzione ricorsiva, porte |
 
 `pihole-app` monta il volume `etc` con `:z`. Su un nodo con SELinux, un file di lista scaricato
 da Pi-hole può conservare l'etichetta privata del suo container. Il container successivo non può
@@ -173,15 +173,15 @@ flowchart LR
         E["module environment"]
     end
     B --> R["restore-module"]
-    R --> C["06copyenv<br/>host, redirection,<br/>recursive resolution"]
+    R --> C["06copyenv<br/>host,<br/>recursive resolution"]
     C --> CM["configure-module<br/>with the saved password"]
     CM --> S["route, pod, port 53"]
 ```
 
 `etc/state-include.conf` elenca il volume `etc` e `state/password.env`. Il volume `unbound` è
-escluso. `restore-module` ricopia le impostazioni di host, reindirizzamento e risoluzione
-ricorsiva, poi esegue `configure-module` con la password ripristinata. `clone-module` fa lo
-stesso con le impostazioni dell'origine. Legge `DOT_ENABLED` e `DNS_ANY_NETWORK` da
+escluso. `restore-module` ricopia le impostazioni di host e risoluzione ricorsiva, poi esegue
+`configure-module` con la password ripristinata. `clone-module` fa lo stesso con le
+impostazioni dell'origine. Legge `DOT_ENABLED` e `DNS_ANY_NETWORK` da
 `environment.clone-module`, perché il core copia solo le variabili che `create-module` non
 aveva già impostato sulla destinazione.
 
@@ -210,6 +210,6 @@ journal, e l'aggiornamento prosegue.
 | --- | --- |
 | `create-module` | attiva la risoluzione ricorsiva, apre 53/tcp e 53/udp alle reti private |
 | `configure-module` | controlla l'host, scrive la password e la scelta della risoluzione ricorsiva, imposta la route, riavvia il pod, imposta l'upstream di Pi-hole quando la risoluzione ricorsiva è attiva, ripristina l'upstream e attiva il controllo DNSSEC quando si passa da attiva a disattiva |
-| `get-configuration` | host, reindirizzamento, Let's Encrypt, risoluzione ricorsiva, se la porta 53 è occupata, mai la password |
+| `get-configuration` | host, Let's Encrypt, risoluzione ricorsiva, se la porta 53 è occupata, mai la password |
 | `clone-module`, `restore-module` | configurano di nuovo con le impostazioni salvate |
 | `destroy-module` | rimuove la route, le rich rule della porta 53 e il servizio pubblico |

@@ -46,7 +46,7 @@ La salida del comando devuelve el nombre de la instancia, por ejemplo `pihole1`.
 rellene la página Configuraciones, o bien:
 
 ```sh
-api-cli run module/pihole1/configure-module --data '{"host": "pihole.example.org", "http2https": true, "lets_encrypt": false, "webpassword": "Choose,a-Pass1"}'
+api-cli run module/pihole1/configure-module --data '{"host": "pihole.example.org", "lets_encrypt": false, "webpassword": "Choose,a-Pass1"}'
 ```
 
 Abra `https://pihole.example.org/admin` e inicie sesión con la contraseña. Luego configure la

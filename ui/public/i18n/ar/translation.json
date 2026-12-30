@@ -58,7 +58,6 @@
     "title": "الإعدادات",
     "save": "حفظ",
     "pihole_fqdn": "اسم المضيف",
-    "http_to_https": "فرض HTTPS",
     "enabled": "مفعل",
     "disabled": "معطل",
     "configuring": "جارٍ التكوين",

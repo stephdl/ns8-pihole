@@ -44,7 +44,7 @@ Die Ausgabe des Befehls liefert den Namen der Instanz, zum Beispiel `pihole1`. F
 die Seite Einstellungen aus, oder:
 
 ```sh
-api-cli run module/pihole1/configure-module --data '{"host": "pihole.example.org", "http2https": true, "lets_encrypt": false, "webpassword": "Choose,a-Pass1"}'
+api-cli run module/pihole1/configure-module --data '{"host": "pihole.example.org", "lets_encrypt": false, "webpassword": "Choose,a-Pass1"}'
 ```
 
 Öffnen Sie `https://pihole.example.org/admin` und melden Sie sich mit dem Passwort an. Tragen Sie

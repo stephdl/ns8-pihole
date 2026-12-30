@@ -36,7 +36,6 @@ Rellene la página Configuraciones, o ejecute `configure-module`:
 api-cli run module/pihole1/configure-module --data - <<EOF
 {
   "host": "pihole.example.org",
-  "http2https": true,
   "lets_encrypt": false,
   "webpassword": "Choose,a-Pass1",
   "recursive_resolution": true,
@@ -46,11 +45,11 @@ api-cli run module/pihole1/configure-module --data - <<EOF
 EOF
 ```
 
-`host`, `http2https` y `lets_encrypt` son obligatorios. Los demás campos son opcionales.
+`host` y `lets_encrypt` son obligatorios. Los demás campos son opcionales. HTTP siempre se
+redirige a HTTPS.
 
 - `host`: nombre de host de la administración web, con al menos un punto. No debe estar usado
   por otra ruta de Traefik.
-- `http2https`: redirigir HTTP a HTTPS (true/false).
 - `lets_encrypt`: solicitar un certificado Let's Encrypt (true/false). Necesita un nombre
   público que apunte al nodo.
 - `webpassword`: contraseña de la administración web de Pi-hole. Obligatoria la primera vez.
@@ -265,13 +264,12 @@ de datos, y la contraseña web. Los ajustes del módulo se incluyen con ella. El
 `unbound` no está en la copia de seguridad: solo contiene el ancla de confianza DNSSEC, que
 Unbound reconstruye.
 
-Una restauración vuelve a ejecutar `configure-module` con el host, la redirección y las
-elecciones de resolución recursiva, DNS sobre TLS y puerto 53 guardados, y la contraseña
-guardada. Una copia de seguridad hecha antes de la opción de resolución recursiva se restaura
-con la opción desactivada. Una copia hecha antes de la opción del puerto 53 se restaura con el
-puerto 53 limitado a las redes privadas. Un clon conserva el host, la redirección y las
-elecciones de DNS sobre TLS y puerto 53 del origen, y su contraseña. El nodo de destino debe
-tener libre el puerto 53.
+Una restauración vuelve a ejecutar `configure-module` con el host y las elecciones de
+resolución recursiva, DNS sobre TLS y puerto 53 guardados, y la contraseña guardada. Una copia
+de seguridad hecha antes de la opción de resolución recursiva se restaura con la opción
+desactivada. Una copia hecha antes de la opción del puerto 53 se restaura con el puerto 53
+limitado a las redes privadas. Un clon conserva el host y las elecciones de DNS sobre TLS y
+puerto 53 del origen, y su contraseña. El nodo de destino debe tener libre el puerto 53.
 
 Una restauración, una clonación y un traslado desactivan Let's Encrypt, porque el DNS puede
 seguir apuntando al nodo antiguo. Actívelo de nuevo en Configuraciones cuando el nombre de host

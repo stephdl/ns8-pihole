@@ -58,7 +58,6 @@
     "title": "Einstellungen",
     "save": "Speichern",
     "pihole_fqdn": "Hostname",
-    "http_to_https": "HTTPS erzwingen",
     "enabled": "Aktiviert",
     "disabled": "Deaktiviert",
     "configuring": "Wird konfiguriert",

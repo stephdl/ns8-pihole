@@ -15,7 +15,6 @@ configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='conf
     # Off in a copy: the DNS may still point to the other node
     "lets_encrypt": False,
     "host": os.environ["TRAEFIK_HOST"],
-    "http2https": os.environ["TRAEFIK_HTTP2HTTPS"] == "True",
     "recursive_resolution": os.getenv("RECURSIVE_RESOLUTION") == "True",
     # DNS over TLS goes off too when it used the Let's Encrypt certificate, or the save would fail
     "dot_enabled": source_env.get("DOT_ENABLED") == "True" and os.environ["TRAEFIK_LETS_ENCRYPT"] != "True",

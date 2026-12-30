@@ -152,7 +152,7 @@ nicht in Redis landet. Die Tests prüfen das.
 | Volume `etc` | das gesamte `/etc` des Containers: Pi-hole-Einstellungen, Listen, Abfragedatenbank |
 | Volume `unbound` | den DNSSEC-Root-Vertrauensanker von Unbound, nicht im Backup |
 | `state/password.env` | das Web-Passwort |
-| `state/environment` | Host, Let's Encrypt, Umleitung, rekursive Auflösung, Ports |
+| `state/environment` | Host, Let's Encrypt, rekursive Auflösung, Ports |
 
 `pihole-app` bindet das Volume `etc` mit `:z` ein. Auf einem SELinux-Knoten kann eine von Pi-hole
 heruntergeladene Listendatei das private Label seines Containers behalten. Der nächste Container
@@ -175,17 +175,17 @@ flowchart LR
         E["module environment"]
     end
     B --> R["restore-module"]
-    R --> C["06copyenv<br/>host, redirection,<br/>recursive resolution"]
+    R --> C["06copyenv<br/>host,<br/>recursive resolution"]
     C --> CM["configure-module<br/>with the saved password"]
     CM --> S["route, pod, port 53"]
 ```
 
 `etc/state-include.conf` listet das Volume `etc` und `state/password.env` auf. Das Volume
-`unbound` wird ausgelassen. `restore-module` kopiert die Einstellungen für Host, Umleitung und
-rekursive Auflösung zurück und führt dann `configure-module` mit dem wiederhergestellten
-Passwort aus. `clone-module` macht dasselbe mit den Einstellungen der Quelle. Es liest
-`DOT_ENABLED` und `DNS_ANY_NETWORK` aus `environment.clone-module`, weil der Core nur die
-Variablen kopiert, die `create-module` auf dem Ziel nicht bereits gesetzt hat.
+`unbound` wird ausgelassen. `restore-module` kopiert die Einstellungen für Host und rekursive
+Auflösung zurück und führt dann `configure-module` mit dem wiederhergestellten Passwort aus.
+`clone-module` macht dasselbe mit den Einstellungen der Quelle. Es liest `DOT_ENABLED` und
+`DNS_ANY_NETWORK` aus `environment.clone-module`, weil der Core nur die Variablen kopiert, die
+`create-module` auf dem Ziel nicht bereits gesetzt hat.
 
 ## Update
 
@@ -213,6 +213,6 @@ Fehlschlag ist nur eine Warnung im Journal, und das Update läuft weiter.
 | --- | --- |
 | `create-module` | schaltet die rekursive Auflösung ein, öffnet 53/tcp und 53/udp für private Netzwerke |
 | `configure-module` | prüft den Host, schreibt das Passwort und die Wahl zur rekursiven Auflösung, setzt die Route, startet den Pod neu, setzt den Pi-hole-Upstream, wenn die rekursive Auflösung eingeschaltet ist, setzt den Upstream zurück und schaltet die DNSSEC-Prüfung ein, wenn von ein auf aus umgeschaltet wird |
-| `get-configuration` | Host, Umleitung, Let's Encrypt, rekursive Auflösung, ob Port 53 belegt ist, nie das Passwort |
+| `get-configuration` | Host, Let's Encrypt, rekursive Auflösung, ob Port 53 belegt ist, nie das Passwort |
 | `clone-module`, `restore-module` | konfigurieren erneut mit den gespeicherten Einstellungen |
 | `destroy-module` | entfernt die Route, die Rich Rules für Port 53 und den öffentlichen Dienst |

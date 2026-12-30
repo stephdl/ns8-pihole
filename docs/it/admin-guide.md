@@ -36,7 +36,6 @@ Compilare la pagina Impostazioni, oppure eseguire `configure-module`:
 api-cli run module/pihole1/configure-module --data - <<EOF
 {
   "host": "pihole.example.org",
-  "http2https": true,
   "lets_encrypt": false,
   "webpassword": "Choose,a-Pass1",
   "recursive_resolution": true,
@@ -46,11 +45,11 @@ api-cli run module/pihole1/configure-module --data - <<EOF
 EOF
 ```
 
-`host`, `http2https` e `lets_encrypt` sono obbligatori. Gli altri campi sono facoltativi.
+`host` e `lets_encrypt` sono obbligatori. Gli altri campi sono facoltativi. HTTP viene sempre
+reindirizzato a HTTPS.
 
 - `host`: nome host dell'amministrazione web, con almeno un punto. Non deve essere usato da
   un'altra route di Traefik.
-- `http2https`: reindirizza HTTP verso HTTPS (true/false).
 - `lets_encrypt`: richiede un certificato Let's Encrypt (true/false). Serve un nome pubblico che
   punti al nodo.
 - `webpassword`: password dell'amministrazione web di Pi-hole. Obbligatoria la prima volta. In
@@ -261,13 +260,12 @@ Il backup contiene il volume `etc`, con l'intera configurazione di Pi-hole e il 
 la password web. Le impostazioni del modulo sono incluse. Il volume `unbound` non è nel backup:
 contiene solo il trust anchor DNSSEC, che Unbound ricostruisce.
 
-Un ripristino esegue di nuovo `configure-module` con le scelte salvate di host,
-reindirizzamento, risoluzione ricorsiva, DNS su TLS e porta 53, e la password salvata. Un
-backup eseguito prima dell'opzione di risoluzione ricorsiva viene ripristinato con l'opzione
-disattivata. Un backup eseguito prima dell'opzione della porta 53 viene ripristinato con la
-porta 53 limitata alle reti private. Un clone conserva le scelte di host, reindirizzamento, DNS
-su TLS e porta 53 dell'origine, e la sua password. Il nodo di destinazione deve avere la porta
-53 libera.
+Un ripristino esegue di nuovo `configure-module` con le scelte salvate di host, risoluzione
+ricorsiva, DNS su TLS e porta 53, e la password salvata. Un backup eseguito prima dell'opzione
+di risoluzione ricorsiva viene ripristinato con l'opzione disattivata. Un backup eseguito prima
+dell'opzione della porta 53 viene ripristinato con la porta 53 limitata alle reti private. Un
+clone conserva le scelte di host, DNS su TLS e porta 53 dell'origine, e la sua password. Il
+nodo di destinazione deve avere la porta 53 libera.
 
 Un ripristino, una clonazione e uno spostamento disattivano Let's Encrypt, perché il DNS
 potrebbe puntare ancora al vecchio nodo. Riattivarlo nelle Impostazioni quando il nome host

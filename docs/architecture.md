@@ -140,7 +140,7 @@ does not land in Redis. The tests check it.
 | volume `etc` | the whole `/etc` of the container: Pi-hole settings, lists, query database |
 | volume `unbound` | the DNSSEC root trust anchor of Unbound, not in the backup |
 | `state/password.env` | the web password |
-| `state/environment` | host, Let's Encrypt, redirection, recursive resolution, ports |
+| `state/environment` | host, Let's Encrypt, recursive resolution, ports |
 
 `pihole-app` mounts the `etc` volume with `:z`. On an SELinux node, a list file downloaded by
 Pi-hole can keep the private label of its container. The next container cannot read it, and
@@ -163,17 +163,16 @@ flowchart LR
         E["module environment"]
     end
     B --> R["restore-module"]
-    R --> C["06copyenv<br/>host, redirection,<br/>recursive resolution"]
+    R --> C["06copyenv<br/>host,<br/>recursive resolution"]
     C --> CM["configure-module<br/>with the saved password"]
     CM --> S["route, pod, port 53"]
 ```
 
 `etc/state-include.conf` lists the `etc` volume and `state/password.env`. The `unbound` volume
-is left out. `restore-module` copies the host, redirection and recursive resolution settings
-back, then runs `configure-module` with the restored password. `clone-module` does the same
-with the settings of the source. It reads `DOT_ENABLED` and `DNS_ANY_NETWORK` from
-`environment.clone-module`, because core copies only the variables that `create-module` did not
-already set on the target.
+is left out. `restore-module` copies the host and recursive resolution settings back, then runs
+`configure-module` with the restored password. `clone-module` does the same with the settings
+of the source. It reads `DOT_ENABLED` and `DNS_ANY_NETWORK` from `environment.clone-module`,
+because core copies only the variables that `create-module` did not already set on the target.
 
 ## Update
 
@@ -198,6 +197,6 @@ know the result. A failure is only a warning in the journal, and the update goes
 | --- | --- |
 | `create-module` | turns recursive resolution on, opens 53/tcp and 53/udp to private networks |
 | `configure-module` | checks the host, writes the password and the recursive resolution choice, sets the route, restarts the pod, sets the Pi-hole upstream when recursive resolution is on, resets the upstream and turns the DNSSEC check on when it switches from on to off |
-| `get-configuration` | host, redirection, Let's Encrypt, recursive resolution, whether port 53 is taken, never the password |
+| `get-configuration` | host, Let's Encrypt, recursive resolution, whether port 53 is taken, never the password |
 | `clone-module`, `restore-module` | configure again with the saved settings |
 | `destroy-module` | removes the route, the 53 rich rules and the public service |

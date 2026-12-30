@@ -23,7 +23,6 @@ config = {}
 
 # Read current configuration from the environment file
 config["host"] = os.getenv("TRAEFIK_HOST","")
-config["http2https"] = os.getenv("TRAEFIK_HTTP2HTTPS") == "True"
 config["lets_encrypt"] = os.getenv("TRAEFIK_LETS_ENCRYPT") == "True"
 config["recursive_resolution"] = os.getenv("RECURSIVE_RESOLUTION") == "True"
 config["dot_enabled"] = os.getenv("DOT_ENABLED") == "True"
