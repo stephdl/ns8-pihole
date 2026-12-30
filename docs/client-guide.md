@@ -1,5 +1,7 @@
 # Client guide
 
+**English** · [Français](fr/client-guide.md) · [Español](es/client-guide.md) · [Italiano](it/client-guide.md) · [Deutsch](de/client-guide.md)
+
 This guide is for whoever sets up the network and the devices: the router, the computers and
 the phones. The administrator of NS8 gives you the address of the node that runs Pi-hole. The
 examples use `192.168.1.10`.
@@ -32,8 +34,8 @@ with nothing to change on the device.
 
 1. Open the admin page of your router, often at `http://192.168.1.1`.
 2. Find the DHCP or LAN settings.
-3. Set the first DNS server to `192.168.1.10`. Leave the second one empty. A device may use any of
-   both, and a second public server would let the ads back in.
+3. Set the first DNS server to `192.168.1.10`. Leave the second one empty. A device may use either
+   of them, and a second public server would let the ads back in.
 4. Save. Devices get the new DNS server when they renew their address. Disconnect and reconnect
    them, or restart them, to apply it at once.
 

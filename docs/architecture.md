@@ -1,5 +1,7 @@
 # Architecture
 
+**English** · [Français](fr/architecture.md) · [Español](es/architecture.md) · [Italiano](it/architecture.md) · [Deutsch](de/architecture.md)
+
 How ns8-pihole works inside. For the daily use of the module, see the
 [admin guide](admin-guide.md).
 
@@ -48,7 +50,7 @@ behind Traefik. `configure-module` sets the Traefik route for `host`.
 Unbound listens on `127.0.0.1:5335`. The containers of the pod share one network namespace, so
 Pi-hole reaches it there, and the pod publishes no port for it.
 
-Port 53 is the reason of `org.nethserver.max-per-node=1`.
+Port 53 is the reason for `org.nethserver.max-per-node=1`.
 
 ## Components
 
@@ -161,17 +163,17 @@ flowchart LR
         E["module environment"]
     end
     B --> R["restore-module"]
-    R --> C["06copyenv<br/>host, LE, redirection,<br/>recursive resolution"]
+    R --> C["06copyenv<br/>host, redirection,<br/>recursive resolution"]
     C --> CM["configure-module<br/>with the saved password"]
     CM --> S["route, pod, port 53"]
 ```
 
-`etc/state-include.conf` lists the `etc` volume and `state/password.env`. The `unbound` volume is
-left out. `restore-module` copies the host, Let's Encrypt, redirection and recursive resolution
-settings back, then runs `configure-module` with the
-restored password. `clone-module` does the same with the settings of the source. It reads
-`DOT_ENABLED` and `DNS_ANY_NETWORK` from `environment.clone-module`, because core copies only the
-variables that `create-module` did not already set on the target.
+`etc/state-include.conf` lists the `etc` volume and `state/password.env`. The `unbound` volume
+is left out. `restore-module` copies the host, redirection and recursive resolution settings
+back, then runs `configure-module` with the restored password. `clone-module` does the same
+with the settings of the source. It reads `DOT_ENABLED` and `DNS_ANY_NETWORK` from
+`environment.clone-module`, because core copies only the variables that `create-module` did not
+already set on the target.
 
 ## Update
 

@@ -7,7 +7,6 @@
     "de": "Pi-hole blockiert Werbung und Internet-Tracker auf Netzwerkebene, indem es als DNS-Sinkhole arbeitet",
     "es": "Pi-hole bloquea la publicidad y los rastreadores de Internet a nivel de red, actuando como un sumidero DNS",
     "pt": "O Pi-hole bloqueia publicidade e rastreadores da Internet ao nível da rede, funcionando como um sumidouro DNS",
-    "pt_BR": "O Pi-hole bloqueia anúncios e rastreadores da Internet no nível da rede, funcionando como um sumidouro DNS",
     "eu": "Pi-hole-k iragarkiak eta Interneteko jarraitzaileak blokeatzen ditu sare mailan, DNS hustubide gisa jardunez"
   },
   "categories": ["security"],

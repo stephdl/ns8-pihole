@@ -1,5 +1,7 @@
 # Recursive DNS
 
+**English** · [Français](fr/recursive-dns.md) · [Español](es/recursive-dns.md) · [Italiano](it/recursive-dns.md) · [Deutsch](de/recursive-dns.md)
+
 What Pi-hole does with the **Recursive resolution** option. The page has three parts, one per
 reader:
 
@@ -108,8 +110,8 @@ and a second check would only cost time.
 
 When it switches the option from on to off, the module turns the Pi-hole DNSSEC check back on,
 because Unbound no longer does it for Pi-hole. It also resets the upstream servers to the Pi-hole
-default, `8.8.8.8` and `8.8.4.4`. Unbound keeps running, so an upstream left at `127.0.0.1#5335`
-would keep Pi-hole on Unbound.
+default, `8.8.8.8` and `8.8.4.4`. The module stops Unbound, so an upstream left at
+`127.0.0.1#5335` would get no answer.
 
 **Turning the option off replaces your upstream servers with the Pi-hole default.** Set your own
 servers in the web admin, **Settings > DNS**, after the save. A save with the option already off
@@ -316,7 +318,7 @@ sequenceDiagram
     S->>APP: start, after pihole-unbound
 ```
 
-`pihole.service` requires both container units. `pihole-unbound.service` starts before
+`pihole.service` starts both container units. `pihole-unbound.service` starts before
 `pihole-app.service`, but it is `Type=forking` around `podman run -d`: systemd goes on when the
 container exists, not when Unbound listens. The entrypoint first runs `unbound-anchor`, up to 20
 seconds. Until Unbound listens on 5335, the queries Pi-hole forwards fail.

@@ -1,5 +1,7 @@
 # Admin guide
 
+**English** · [Français](fr/admin-guide.md) · [Español](es/admin-guide.md) · [Italiano](it/admin-guide.md) · [Deutsch](de/admin-guide.md)
+
 This guide is for the NS8 administrator who runs the module. Setting up the devices is in the
 [client guide](client-guide.md). How the module works inside is in
 [architecture](architecture.md).
@@ -53,7 +55,7 @@ EOF
 - `webpassword`: password of the Pi-hole web admin. Required the first time. Leave it out
   later to keep the current one. The Settings page asks for at least 8 characters, with lowercase
   and uppercase letters, a digit and a symbol, and asks for it twice. After the first time, turn on
-  **Change the web password** to set a new one.
+  **Change web admin password** to set a new one.
 - `recursive_resolution`: resolve names with the Unbound resolver of the module (true/false). Leave
   it out to keep the current choice. See [Upstream DNS servers](#upstream-dns-servers).
 - `dot_enabled`: answer DNS over TLS on port 853 (true/false). Needs `lets_encrypt` true, or a
@@ -240,12 +242,16 @@ The backup holds the `etc` volume, with the whole Pi-hole configuration and its 
 the web password. The settings of the module come with it. The `unbound` volume is not in the
 backup: it holds only the DNSSEC trust anchor, which Unbound rebuilds.
 
-A restore runs `configure-module` again with the saved host, Let's Encrypt, redirection and
-recursive resolution, DNS over TLS and port 53 choices, and the saved password. A backup taken
-before the recursive resolution option restores with the option off. A backup taken before the
-port 53 option restores with port 53 limited to private networks. A clone keeps the host, Let's
-Encrypt, redirection, DNS over TLS and port 53 choices of the source, and its password. The
-target node must have port 53 free.
+A restore runs `configure-module` again with the saved host, redirection and recursive
+resolution, DNS over TLS and port 53 choices, and the saved password. A backup taken before the
+recursive resolution option restores with the option off. A backup taken before the port 53
+option restores with port 53 limited to private networks. A clone keeps the host, redirection,
+DNS over TLS and port 53 choices of the source, and its password. The target node must have
+port 53 free.
+
+A restore, a clone and a move turn Let's Encrypt off, because the DNS may still point to the
+old node. Turn it on again in Settings when the host name points to the new one. DNS over TLS
+goes off with it when it used that certificate.
 
 ## Update
 
