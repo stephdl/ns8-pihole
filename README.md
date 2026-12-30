@@ -1,5 +1,7 @@
 # ns8-pihole
 
+**English** · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Deutsch](README.de.md)
+
 [Pi-hole](https://pi-hole.net) for [NethServer 8](https://github.com/NethServer/ns8-core).
 Pi-hole answers the DNS queries of your network and blocks the names of known ad and tracking
 servers. Every device that uses it as DNS server is protected, with nothing to install on it.
@@ -87,7 +89,9 @@ on Python 3.11 and 3.13, the versions of the NS8 core. The CI runs them before e
 tests/unit/run.sh
 ```
 
-## UI translation
+## Translations
 
-Translated with [Weblate](https://hosted.weblate.org/projects/ns8/).
-Edit only `ui/public/i18n/en/translation.json`, the other languages are managed by Weblate.
+The UI is translated into English, French, Italian, German, Spanish, Portuguese, Brazilian
+Portuguese, Basque and Arabic, in `ui/public/i18n/<lang>/translation.json`. This README and the
+pages of `docs/` are translated into French, Spanish, Italian and German, in `README.<lang>.md`
+and `docs/<lang>/`.

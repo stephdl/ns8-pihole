@@ -1,5 +1,7 @@
 # Admin guide
 
+**English** · [Français](fr/admin-guide.md) · [Español](es/admin-guide.md) · [Italiano](it/admin-guide.md) · [Deutsch](de/admin-guide.md)
+
 This guide is for the NS8 administrator who runs the module. Setting up the devices is in the
 [client guide](client-guide.md). How the module works inside is in
 [architecture](architecture.md).
@@ -53,7 +55,7 @@ EOF
 - `webpassword`: password of the Pi-hole web admin. Required the first time. Leave it out
   later to keep the current one. The Settings page asks for at least 8 characters, with lowercase
   and uppercase letters, a digit and a symbol, and asks for it twice. After the first time, turn on
-  **Change the web password** to set a new one.
+  **Change web admin password** to set a new one.
 - `recursive_resolution`: resolve names with the Unbound resolver of the module (true/false). Leave
   it out to keep the current choice. See [Upstream DNS servers](#upstream-dns-servers).
 - `dot_enabled`: answer DNS over TLS on port 853 (true/false). Needs `lets_encrypt` true, or a

@@ -1,5 +1,7 @@
 # Architecture
 
+**English** · [Français](fr/architecture.md) · [Español](es/architecture.md) · [Italiano](it/architecture.md) · [Deutsch](de/architecture.md)
+
 How ns8-pihole works inside. For the daily use of the module, see the
 [admin guide](admin-guide.md).
 
@@ -48,7 +50,7 @@ behind Traefik. `configure-module` sets the Traefik route for `host`.
 Unbound listens on `127.0.0.1:5335`. The containers of the pod share one network namespace, so
 Pi-hole reaches it there, and the pod publishes no port for it.
 
-Port 53 is the reason of `org.nethserver.max-per-node=1`.
+Port 53 is the reason for `org.nethserver.max-per-node=1`.
 
 ## Components
 
