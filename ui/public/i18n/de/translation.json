@@ -49,10 +49,13 @@
     "dot_port_used": "Von einem anderen Prozess verwendet",
     "unbound_warning_title": "Unbound ist nicht gesund",
     "unbound_warning_description": "Unbound läuft nicht oder hat seine Zustandsprüfung noch nicht bestanden. Nach einem Start kann das bis zu eine Minute dauern. Die rekursive Auflösung funktioniert nicht, bis Unbound gesund ist. Wenn diese Warnung bleibt, prüfen Sie die Systemprotokolle.",
-    "failed_services": "Fehlgeschlagene Dienste",
     "all_services_running": "Alle Dienste laufen",
     "search_images": "Images suchen",
-    "search_volumes": "Volumes suchen"
+    "search_volumes": "Volumes suchen",
+    "restart_application": "Anwendung neu starten",
+    "restart_module_warning": "Möchten Sie {name} wirklich neu starten? Der Dienst ist während des Neustarts kurz nicht verfügbar.",
+    "go_to_node_details": "Zu den Knotendetails",
+    "service_failed": "Fehlgeschlagen"
   },
   "settings": {
     "title": "Einstellungen",
@@ -110,7 +113,8 @@
     "list-backup-repositories": "Liste der Backup-Repositories",
     "list-backups": "Liste der Backups",
     "list-installed-modules": "Liste der installierten Module",
-    "get-health": "Zustand abrufen"
+    "get-health": "Zustand abrufen",
+    "restart-module": "Modul neu starten"
   },
   "error": {
     "error": "Fehler",

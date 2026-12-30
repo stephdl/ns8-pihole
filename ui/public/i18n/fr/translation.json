@@ -49,10 +49,13 @@
     "dot_port_used": "Utilisé par un autre processus",
     "unbound_warning_title": "Unbound n'est pas sain",
     "unbound_warning_description": "Unbound n'est pas en cours d'exécution ou n'a pas encore réussi son contrôle de santé. Cela peut prendre jusqu'à une minute après un démarrage. La résolution récursive ne fonctionne pas tant qu'Unbound n'est pas sain. Si cet avertissement persiste, consultez les journaux système.",
-    "failed_services": "Services en échec",
     "all_services_running": "Tous les services sont en cours d'exécution",
     "search_images": "Rechercher des images",
-    "search_volumes": "Rechercher des volumes"
+    "search_volumes": "Rechercher des volumes",
+    "restart_application": "Redémarrer l'application",
+    "restart_module_warning": "Voulez-vous vraiment redémarrer {name} ? Le service sera brièvement indisponible pendant le redémarrage.",
+    "go_to_node_details": "Voir les détails du nœud",
+    "service_failed": "En échec"
   },
   "settings": {
     "title": "Paramètres",
@@ -110,7 +113,8 @@
     "list-backup-repositories": "Lister les dépôts de sauvegarde",
     "list-backups": "Lister les sauvegardes",
     "list-installed-modules": "Lister les modules installés",
-    "get-health": "Obtenir la santé"
+    "get-health": "Obtenir la santé",
+    "restart-module": "Redémarrer le module"
   },
   "error": {
     "error": "Erreur",

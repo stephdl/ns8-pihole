@@ -147,7 +147,18 @@
             :icon="Application32"
             :loading="loading.getStatus || loading.getConfiguration"
             class="min-height-card"
-          />
+          >
+            <template slot="content">
+              <NsButton
+                kind="ghost"
+                :icon="Restart20"
+                :disabled="loading.getStatus || !status.node"
+                @click="isShownRestartModuleModal = true"
+              >
+                {{ $t("status.restart_application") }}
+              </NsButton>
+            </template>
+          </NsInfoCard>
           <NsInfoCard
             light
             :title="installationNodeTitle"
@@ -156,7 +167,18 @@
             :icon="Chip32"
             :loading="loading.getStatus || loading.getConfiguration"
             class="min-height-card"
-          />
+          >
+            <template slot="content">
+              <NsButton
+                kind="ghost"
+                :icon="ArrowRight20"
+                :disabled="loading.getStatus || !status.node"
+                @click="goToNodeDetails"
+              >
+                {{ $t("status.go_to_node_details") }}
+              </NsButton>
+            </template>
+          </NsInfoCard>
           <NsBackupCard
             :title="core.$t('backup.title')"
             :noBackupMessage="core.$t('backup.no_backup_configured')"
@@ -201,30 +223,21 @@
     <!-- services -->
     <cv-row>
       <cv-column class="page-subtitle">
-        <h4>{{ $t("status.failed_services") }}</h4>
+        <h4>{{ $tc("status.services", 2) }}</h4>
       </cv-column>
     </cv-row>
-    <cv-row v-if="!loading.getStatus">
-      <cv-column v-if="!status.services.length">
+    <cv-row v-if="!loading.getStatus && !loading.getConfiguration">
+      <cv-column v-if="error.getStatus || !status.services.length">
         <cv-tile light>
           <NsEmptyState :title="$t('status.no_services')"> </NsEmptyState>
         </cv-tile>
       </cv-column>
-      <cv-column v-else-if="!failedServices.length">
-        <cv-tile light>
-          <NsEmptyState :title="$t('status.all_services_running')">
-            <template #pictogram>
-              <CircleCheckPictogram />
-            </template>
-          </NsEmptyState>
-        </cv-tile>
-      </cv-column>
-      <cv-column v-else>
+      <cv-column v-else-if="servicesList.length">
         <div
           class="card-grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4"
         >
           <NsSystemdServiceCard
-            v-for="service in failedServices"
+            v-for="service in servicesList"
             :key="service.name"
             light
             class="min-height-card"
@@ -233,8 +246,33 @@
             :failed="service.failed"
             :enabled="service.enabled"
             :icon="Cube32"
+            :failedLabel="$t('status.service_failed')"
+            :activeLabel="core.$t('common.active')"
+            :inactiveLabel="core.$t('common.not_active')"
+            :enabledLabel="core.$t('common.enabled')"
+            :disaledLabel="core.$t('common.disabled')"
           />
         </div>
+      </cv-column>
+      <cv-column v-else-if="error.getConfiguration">
+        <cv-tile light>
+          <NsEmptyState :title="$t('error.cannot_retrieve_configuration')">
+          </NsEmptyState>
+        </cv-tile>
+      </cv-column>
+      <cv-column v-else-if="!host">
+        <cv-tile light>
+          <NsEmptyState :title="$t('status.not_configured')"> </NsEmptyState>
+        </cv-tile>
+      </cv-column>
+      <cv-column v-else>
+        <cv-tile light>
+          <NsEmptyState :title="$t('status.all_services_running')">
+            <template #pictogram>
+              <CircleCheckPictogram />
+            </template>
+          </NsEmptyState>
+        </cv-tile>
       </cv-column>
     </cv-row>
     <cv-row v-else>
@@ -381,6 +419,12 @@
         </cv-tile>
       </cv-column>
     </cv-row>
+    <RestartModuleModal
+      :visible="isShownRestartModuleModal"
+      :node="status.node"
+      @hide="isShownRestartModuleModal = false"
+      @restarted="reloadStatus"
+    />
   </cv-grid>
 </template>
 
@@ -394,9 +438,12 @@ import {
   UtilService,
   PageTitleService,
 } from "@nethserver/ns8-ui-lib";
+import RestartModuleModal from "@/components/RestartModuleModal.vue";
+import Restart20 from "@carbon/icons-vue/es/restart/20";
 
 export default {
   name: "Status",
+  components: { RestartModuleModal },
   mixins: [
     TaskService,
     QueryParamService,
@@ -415,6 +462,9 @@ export default {
       urlCheckInterval: null,
       isRedirectChecked: false,
       redirectTimeout: 0,
+      Restart20,
+      isShownRestartModuleModal: false,
+      isRestarted: false,
       host: "",
       recursiveResolution: null,
       dnsPortsBound: null,
@@ -451,8 +501,16 @@ export default {
   },
   computed: {
     ...mapState(["instanceName", "instanceLabel", "core", "appName"]),
-    failedServices() {
-      return this.status.services.filter((service) => service.failed);
+    servicesList() {
+      // right after a restart the services are still starting, so only failures count
+      const isStoppedShown = !!this.host && !this.isRestarted;
+      return this.status.services.filter(
+        (service) =>
+          service.failed ||
+          (isStoppedShown &&
+            !service.active &&
+            !this.isStoppedOnPurpose(service))
+      );
     },
     i18nImagesTableColumns() {
       return this.imagesTableColumns.map((col) => this.$t(`status.${col}`));
@@ -462,8 +520,12 @@ export default {
     },
     // health stays null until get-health completes, so no warning while loading or on error
     isUnboundUnhealthy() {
-      // Unbound does not run when recursive resolution is off
-      if (!this.health || this.recursiveResolution !== true) {
+      // Unbound does not run when recursive resolution is off, and needs up to a minute after a restart
+      if (
+        !this.health ||
+        this.recursiveResolution !== true ||
+        this.isRestarted
+      ) {
         return false;
       }
       const unbound = this.health.pihole_unbound;
@@ -637,6 +699,25 @@ export default {
     this.listBackupRepositories();
   },
   methods: {
+    goToNodeDetails() {
+      if (this.status && this.status.node) {
+        this.core.$router.push(`/nodes/${this.status.node}`);
+      }
+    },
+    isStoppedOnPurpose(service) {
+      // Unbound and DNS over TLS are optional, get-certificate only runs on demand
+      const isOptional = ["pihole-unbound", "pihole-dot"].includes(
+        service.name
+      );
+      return (
+        service.name === "get-certificate" || (isOptional && !service.enabled)
+      );
+    },
+    reloadStatus() {
+      this.isRestarted = true;
+      this.getStatus();
+      this.getHealth();
+    },
     unknownState() {
       return { text: this.$t("status.state_unknown"), status: "unknown" };
     },
