@@ -265,13 +265,17 @@ de datos, y la contraseña web. Los ajustes del módulo se incluyen con ella. El
 `unbound` no está en la copia de seguridad: solo contiene el ancla de confianza DNSSEC, que
 Unbound reconstruye.
 
-Una restauración vuelve a ejecutar `configure-module` con el host, Let's Encrypt, la
-redirección y las elecciones de resolución recursiva, DNS sobre TLS y puerto 53 guardados, y la
-contraseña guardada. Una copia de seguridad hecha antes de la opción de resolución recursiva se
-restaura con la opción desactivada. Una copia hecha antes de la opción del puerto 53 se
-restaura con el puerto 53 limitado a las redes privadas. Un clon conserva el host, Let's
-Encrypt, la redirección y las elecciones de DNS sobre TLS y puerto 53 del origen, y su
-contraseña. El nodo de destino debe tener libre el puerto 53.
+Una restauración vuelve a ejecutar `configure-module` con el host, la redirección y las
+elecciones de resolución recursiva, DNS sobre TLS y puerto 53 guardados, y la contraseña
+guardada. Una copia de seguridad hecha antes de la opción de resolución recursiva se restaura
+con la opción desactivada. Una copia hecha antes de la opción del puerto 53 se restaura con el
+puerto 53 limitado a las redes privadas. Un clon conserva el host, la redirección y las
+elecciones de DNS sobre TLS y puerto 53 del origen, y su contraseña. El nodo de destino debe
+tener libre el puerto 53.
+
+Una restauración, una clonación y un traslado desactivan Let's Encrypt, porque el DNS puede
+seguir apuntando al nodo antiguo. Actívelo de nuevo en Configuraciones cuando el nombre de host
+apunte al nuevo. DNS sobre TLS también se desactiva si usaba ese certificado.
 
 ## Actualización
 

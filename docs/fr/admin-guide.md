@@ -261,13 +261,17 @@ données, ainsi que le mot de passe web. Les paramètres du module sont inclus. 
 ne fait pas partie de la sauvegarde : il ne contient que l'ancre de confiance DNSSEC, qu'Unbound
 reconstruit.
 
-Une restauration exécute à nouveau `configure-module` avec les valeurs enregistrées : l'hôte, les
-choix concernant Let's Encrypt, la redirection, la résolution récursive, le DNS sur TLS et le
-port 53, ainsi que le mot de passe. Une sauvegarde faite avant l'apparition de l'option de résolution récursive se
-restaure avec l'option désactivée. Une sauvegarde faite avant l'apparition de l'option du port 53
-se restaure avec le port 53 limité aux réseaux privés. Un clone conserve l'hôte de la
-source, ses choix concernant Let's Encrypt, la redirection, le DNS sur TLS et le port 53, ainsi
+Une restauration exécute à nouveau `configure-module` avec les valeurs enregistrées : l'hôte,
+les choix concernant la redirection, la résolution récursive, le DNS sur TLS et le port 53,
+ainsi que le mot de passe. Une sauvegarde faite avant l'apparition de l'option de résolution
+récursive se restaure avec l'option désactivée. Une sauvegarde faite avant l'apparition de
+l'option du port 53 se restaure avec le port 53 limité aux réseaux privés. Un clone conserve
+l'hôte de la source, ses choix concernant la redirection, le DNS sur TLS et le port 53, ainsi
 que son mot de passe. Le port 53 du nœud de destination doit être libre.
+
+Une restauration, un clonage et un déplacement désactivent Let's Encrypt, parce que le DNS peut
+encore pointer vers l'ancien nœud. Réactivez-le dans les Paramètres quand le nom d'hôte pointe
+vers le nouveau. Le DNS sur TLS s'éteint aussi quand il utilisait ce certificat.
 
 ## Mise à jour
 

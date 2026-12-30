@@ -181,11 +181,11 @@ flowchart LR
 ```
 
 `etc/state-include.conf` liste le volume `etc` et `state/password.env`. Le volume `unbound` est
-laissé de côté. `restore-module` recopie les paramètres d'hôte, Let's Encrypt, de redirection et
-de résolution récursive, puis exécute `configure-module` avec le mot de passe restauré.
-`clone-module` fait de même avec les paramètres de la source. Il lit `DOT_ENABLED` et
-`DNS_ANY_NETWORK` dans `environment.clone-module`, car le core ne copie que les variables que
-`create-module` n'a pas déjà définies sur la destination.
+laissé de côté. `restore-module` recopie les paramètres d'hôte, de redirection et de résolution
+récursive, puis exécute `configure-module` avec le mot de passe restauré. `clone-module` fait
+de même avec les paramètres de la source. Il lit `DOT_ENABLED` et `DNS_ANY_NETWORK` dans
+`environment.clone-module`, car le core ne copie que les variables que `create-module` n'a pas
+déjà définies sur la destination.
 
 ## Mise à jour
 

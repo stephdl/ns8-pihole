@@ -261,13 +261,17 @@ Il backup contiene il volume `etc`, con l'intera configurazione di Pi-hole e il 
 la password web. Le impostazioni del modulo sono incluse. Il volume `unbound` non è nel backup:
 contiene solo il trust anchor DNSSEC, che Unbound ricostruisce.
 
-Un ripristino esegue di nuovo `configure-module` con le scelte salvate di host, Let's Encrypt,
-reindirizzamento, risoluzione ricorsiva, DNS su TLS e porta 53, e la password salvata. Un backup
-eseguito prima dell'opzione di risoluzione ricorsiva viene ripristinato con l'opzione
+Un ripristino esegue di nuovo `configure-module` con le scelte salvate di host,
+reindirizzamento, risoluzione ricorsiva, DNS su TLS e porta 53, e la password salvata. Un
+backup eseguito prima dell'opzione di risoluzione ricorsiva viene ripristinato con l'opzione
 disattivata. Un backup eseguito prima dell'opzione della porta 53 viene ripristinato con la
-porta 53 limitata alle reti private. Un clone conserva le scelte di host, Let's Encrypt,
-reindirizzamento, DNS su TLS e porta 53 dell'origine, e la sua password. Il nodo di destinazione
-deve avere la porta 53 libera.
+porta 53 limitata alle reti private. Un clone conserva le scelte di host, reindirizzamento, DNS
+su TLS e porta 53 dell'origine, e la sua password. Il nodo di destinazione deve avere la porta
+53 libera.
+
+Un ripristino, una clonazione e uno spostamento disattivano Let's Encrypt, perché il DNS
+potrebbe puntare ancora al vecchio nodo. Riattivarlo nelle Impostazioni quando il nome host
+punta a quello nuovo. Anche DNS su TLS viene disattivato se usava quel certificato.
 
 ## Aggiornamento
 

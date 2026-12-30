@@ -263,12 +263,17 @@ sowie das Passwort der Weboberfläche. Die Einstellungen des Moduls kommen mit. 
 erstellt.
 
 Eine Wiederherstellung führt `configure-module` erneut aus, mit dem gespeicherten Host, den
-Entscheidungen zu Let's Encrypt, Umleitung, rekursiver Auflösung, DNS über TLS und Port 53 und
-dem gespeicherten Passwort. Ein Backup, das vor der Option für rekursive Auflösung erstellt
-wurde, wird mit ausgeschalteter Option wiederhergestellt. Ein Backup, das vor der Option für
-Port 53 erstellt wurde, wird mit auf private Netzwerke beschränktem Port 53 wiederhergestellt.
-Ein Klon übernimmt von der Quelle den Host, die Entscheidungen zu Let's Encrypt, Umleitung, DNS
-über TLS und Port 53 sowie das Passwort. Auf dem Zielknoten muss Port 53 frei sein.
+Entscheidungen zu Umleitung, rekursiver Auflösung, DNS über TLS und Port 53 und dem
+gespeicherten Passwort. Ein Backup, das vor der Option für rekursive Auflösung erstellt wurde,
+wird mit ausgeschalteter Option wiederhergestellt. Ein Backup, das vor der Option für Port 53
+erstellt wurde, wird mit auf private Netzwerke beschränktem Port 53 wiederhergestellt. Ein Klon
+übernimmt von der Quelle den Host, die Entscheidungen zu Umleitung, DNS über TLS und Port 53
+sowie das Passwort. Auf dem Zielknoten muss Port 53 frei sein.
+
+Eine Wiederherstellung, ein Klon und eine Verschiebung deaktivieren Let's Encrypt, weil das DNS
+möglicherweise noch auf den alten Knoten zeigt. Aktivieren Sie es in den Einstellungen wieder,
+wenn der Hostname auf den neuen Knoten zeigt. DNS über TLS wird ebenfalls ausgeschaltet, wenn
+es dieses Zertifikat verwendet hat.
 
 ## Update
 

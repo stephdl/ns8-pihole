@@ -168,12 +168,12 @@ flowchart LR
     CM --> S["route, pod, port 53"]
 ```
 
-`etc/state-include.conf` lists the `etc` volume and `state/password.env`. The `unbound` volume is
-left out. `restore-module` copies the host, Let's Encrypt, redirection and recursive resolution
-settings back, then runs `configure-module` with the
-restored password. `clone-module` does the same with the settings of the source. It reads
-`DOT_ENABLED` and `DNS_ANY_NETWORK` from `environment.clone-module`, because core copies only the
-variables that `create-module` did not already set on the target.
+`etc/state-include.conf` lists the `etc` volume and `state/password.env`. The `unbound` volume
+is left out. `restore-module` copies the host, redirection and recursive resolution settings
+back, then runs `configure-module` with the restored password. `clone-module` does the same
+with the settings of the source. It reads `DOT_ENABLED` and `DNS_ANY_NETWORK` from
+`environment.clone-module`, because core copies only the variables that `create-module` did not
+already set on the target.
 
 ## Update
 
