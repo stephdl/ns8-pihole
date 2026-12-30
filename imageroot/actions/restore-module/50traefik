@@ -19,7 +19,7 @@ configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='conf
     "host": renv["TRAEFIK_HOST"],
     "recursive_resolution": renv.get("RECURSIVE_RESOLUTION", "False") == "True",
     # DNS over TLS goes off too when it used the Let's Encrypt certificate, or the save would fail
-    "dot_enabled": renv.get("DOT_ENABLED", "False") == "True" and renv["TRAEFIK_LETS_ENCRYPT"] != "True",
+    "dot_enabled": renv.get("DOT_ENABLED", "False") == "True" and renv.get("TRAEFIK_LETS_ENCRYPT") != "True",
     "dns_any_network": renv.get("DNS_ANY_NETWORK", "False") == "True",
     "webpassword": agent.read_envfile("password.env")["WEBPASSWORD"]
 })
