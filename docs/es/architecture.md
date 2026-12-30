@@ -174,7 +174,7 @@ flowchart LR
         E["module environment"]
     end
     B --> R["restore-module"]
-    R --> C["06copyenv<br/>host, LE, redirection,<br/>recursive resolution"]
+    R --> C["06copyenv<br/>host, redirection,<br/>recursive resolution"]
     C --> CM["configure-module<br/>with the saved password"]
     CM --> S["route, pod, port 53"]
 ```
