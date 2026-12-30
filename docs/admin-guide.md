@@ -35,7 +35,6 @@ Fill in the Settings page, or run `configure-module`:
 api-cli run module/pihole1/configure-module --data - <<EOF
 {
   "host": "pihole.example.org",
-  "http2https": true,
   "lets_encrypt": false,
   "webpassword": "Choose,a-Pass1",
   "recursive_resolution": true,
@@ -45,11 +44,11 @@ api-cli run module/pihole1/configure-module --data - <<EOF
 EOF
 ```
 
-`host`, `http2https` and `lets_encrypt` are required. The other fields are optional.
+`host` and `lets_encrypt` are required. The other fields are optional. HTTP is always
+redirected to HTTPS.
 
 - `host`: host name of the web admin, with at least one dot. It must not be used by another route
   of Traefik.
-- `http2https`: redirect HTTP to HTTPS (true/false).
 - `lets_encrypt`: request a Let's Encrypt certificate (true/false). Needs a public name pointing
   to the node.
 - `webpassword`: password of the Pi-hole web admin. Required the first time. Leave it out
@@ -242,12 +241,11 @@ The backup holds the `etc` volume, with the whole Pi-hole configuration and its 
 the web password. The settings of the module come with it. The `unbound` volume is not in the
 backup: it holds only the DNSSEC trust anchor, which Unbound rebuilds.
 
-A restore runs `configure-module` again with the saved host, redirection and recursive
-resolution, DNS over TLS and port 53 choices, and the saved password. A backup taken before the
-recursive resolution option restores with the option off. A backup taken before the port 53
-option restores with port 53 limited to private networks. A clone keeps the host, redirection,
-DNS over TLS and port 53 choices of the source, and its password. The target node must have
-port 53 free.
+A restore runs `configure-module` again with the saved host, recursive resolution, DNS over TLS
+and port 53 choices, and the saved password. A backup taken before the recursive resolution
+option restores with the option off. A backup taken before the port 53 option restores with
+port 53 limited to private networks. A clone keeps the host, DNS over TLS and port 53 choices
+of the source, and its password. The target node must have port 53 free.
 
 A restore, a clone and a move turn Let's Encrypt off, because the DNS may still point to the
 old node. Turn it on again in Settings when the host name points to the new one. DNS over TLS

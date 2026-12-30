@@ -58,7 +58,6 @@
     "title": "Configurações",
     "save": "Salvar",
     "pihole_fqdn": "Nome de anfitrião",
-    "http_to_https": "Forçar HTTPS",
     "enabled": "Ativado",
     "disabled": "Desativado",
     "configuring": "Configurando",

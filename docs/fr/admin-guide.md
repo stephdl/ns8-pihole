@@ -36,7 +36,6 @@ Remplissez la page Paramètres, ou exécutez `configure-module` :
 api-cli run module/pihole1/configure-module --data - <<EOF
 {
   "host": "pihole.example.org",
-  "http2https": true,
   "lets_encrypt": false,
   "webpassword": "Choose,a-Pass1",
   "recursive_resolution": true,
@@ -46,11 +45,11 @@ api-cli run module/pihole1/configure-module --data - <<EOF
 EOF
 ```
 
-`host`, `http2https` et `lets_encrypt` sont obligatoires. Les autres champs sont facultatifs.
+`host` et `lets_encrypt` sont obligatoires. Les autres champs sont facultatifs. HTTP est
+toujours redirigé vers HTTPS.
 
 - `host` : nom d'hôte de l'administration web, avec au moins un point. Il ne doit pas être
   utilisé par une autre route de Traefik.
-- `http2https` : rediriger HTTP vers HTTPS (true/false).
 - `lets_encrypt` : demander un certificat Let's Encrypt (true/false). Nécessite un nom public qui
   pointe vers le nœud.
 - `webpassword` : mot de passe de l'administration web de Pi-hole. Obligatoire la première fois.
@@ -262,12 +261,12 @@ ne fait pas partie de la sauvegarde : il ne contient que l'ancre de confiance DN
 reconstruit.
 
 Une restauration exécute à nouveau `configure-module` avec les valeurs enregistrées : l'hôte,
-les choix concernant la redirection, la résolution récursive, le DNS sur TLS et le port 53,
-ainsi que le mot de passe. Une sauvegarde faite avant l'apparition de l'option de résolution
-récursive se restaure avec l'option désactivée. Une sauvegarde faite avant l'apparition de
-l'option du port 53 se restaure avec le port 53 limité aux réseaux privés. Un clone conserve
-l'hôte de la source, ses choix concernant la redirection, le DNS sur TLS et le port 53, ainsi
-que son mot de passe. Le port 53 du nœud de destination doit être libre.
+les choix concernant la résolution récursive, le DNS sur TLS et le port 53, ainsi que le mot de
+passe. Une sauvegarde faite avant l'apparition de l'option de résolution récursive se restaure
+avec l'option désactivée. Une sauvegarde faite avant l'apparition de l'option du port 53 se
+restaure avec le port 53 limité aux réseaux privés. Un clone conserve l'hôte de la source, ses
+choix concernant le DNS sur TLS et le port 53, ainsi que son mot de passe. Le port 53 du nœud
+de destination doit être libre.
 
 Une restauration, un clonage et un déplacement désactivent Let's Encrypt, parce que le DNS peut
 encore pointer vers l'ancien nœud. Réactivez-le dans les Paramètres quand le nom d'hôte pointe

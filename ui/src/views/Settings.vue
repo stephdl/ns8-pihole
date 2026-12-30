@@ -73,19 +73,6 @@
                   $t("settings.enabled")
                 }}</template>
               </NsToggle>
-              <NsToggle
-                value="httpToHttps"
-                :label="$t('settings.http_to_https')"
-                v-model="isHttpToHttpsEnabled"
-                :disabled="isFormDisabled"
-              >
-                <template slot="text-left">{{
-                  $t("settings.disabled")
-                }}</template>
-                <template slot="text-right">{{
-                  $t("settings.enabled")
-                }}</template>
-              </NsToggle>
             </div>
           </cv-tile>
           <!-- dns -->
@@ -322,7 +309,6 @@ export default {
       isLetsEncryptEnabled: false,
       customCertificate: false,
       loadedHost: "",
-      isHttpToHttpsEnabled: true,
       isRecursiveResolutionEnabled: false,
       isDotEnabled: false,
       isDnsAnyNetwork: false,
@@ -335,7 +321,6 @@ export default {
         configureModule: "",
         host: "",
         lets_encrypt: "",
-        http2https: "",
         webpassword: "",
         webpassword_confirm: "",
         dot_enabled: "",
@@ -464,7 +449,6 @@ export default {
       this.loadedHost = (config.host || "").trim();
       this.customCertificate = config.custom_certificate;
       this.isLetsEncryptEnabled = config.lets_encrypt;
-      this.isHttpToHttpsEnabled = config.http2https;
       this.isRecursiveResolutionEnabled = config.recursive_resolution;
       this.isDotEnabled = config.dot_enabled;
       this.isDnsAnyNetwork = config.dns_any_network;
@@ -564,7 +548,6 @@ export default {
           data: {
             host: this.host,
             lets_encrypt: this.isLetsEncryptEnabled,
-            http2https: this.isHttpToHttpsEnabled,
             recursive_resolution: this.isRecursiveResolutionEnabled,
             dot_enabled: this.isDotEnabled,
             dns_any_network: this.isDnsAnyNetwork,

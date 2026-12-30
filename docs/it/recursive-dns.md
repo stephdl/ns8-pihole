@@ -88,7 +88,6 @@ Nella pagina Impostazioni, cambiare **Risoluzione ricorsiva** e salvare. Oppure:
 api-cli run module/pihole1/configure-module --data - <<EOF
 {
   "host": "pihole.example.org",
-  "http2https": true,
   "lets_encrypt": false,
   "recursive_resolution": true
 }

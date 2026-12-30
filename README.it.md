@@ -45,7 +45,7 @@ L'output del comando restituisce il nome dell'istanza, per esempio `pihole1`. Co
 pagina Impostazioni, oppure:
 
 ```sh
-api-cli run module/pihole1/configure-module --data '{"host": "pihole.example.org", "http2https": true, "lets_encrypt": false, "webpassword": "Choose,a-Pass1"}'
+api-cli run module/pihole1/configure-module --data '{"host": "pihole.example.org", "lets_encrypt": false, "webpassword": "Choose,a-Pass1"}'
 ```
 
 Aprire `https://pihole.example.org/admin` e accedere con la password. Impostare poi nel router

@@ -152,7 +152,7 @@ n'arrive donc pas dans Redis. Les tests le vérifient.
 | volume `etc` | tout le `/etc` du conteneur : paramètres de Pi-hole, listes, base de données des requêtes |
 | volume `unbound` | l'ancre de confiance DNSSEC racine d'Unbound, absente de la sauvegarde |
 | `state/password.env` | le mot de passe web |
-| `state/environment` | hôte, Let's Encrypt, redirection, résolution récursive, ports |
+| `state/environment` | hôte, Let's Encrypt, résolution récursive, ports |
 
 `pihole-app` monte le volume `etc` avec `:z`. Sur un nœud SELinux, un fichier de liste téléchargé
 par Pi-hole peut conserver l'étiquette privée de son conteneur. Le conteneur suivant ne peut pas
@@ -175,15 +175,15 @@ flowchart LR
         E["module environment"]
     end
     B --> R["restore-module"]
-    R --> C["06copyenv<br/>host, LE, redirection,<br/>recursive resolution"]
+    R --> C["06copyenv<br/>host, LE,<br/>recursive resolution"]
     C --> CM["configure-module<br/>with the saved password"]
     CM --> S["route, pod, port 53"]
 ```
 
 `etc/state-include.conf` liste le volume `etc` et `state/password.env`. Le volume `unbound` est
-laissé de côté. `restore-module` recopie les paramètres d'hôte, de redirection et de résolution
-récursive, puis exécute `configure-module` avec le mot de passe restauré. `clone-module` fait
-de même avec les paramètres de la source. Il lit `DOT_ENABLED` et `DNS_ANY_NETWORK` dans
+laissé de côté. `restore-module` recopie les paramètres d'hôte et de résolution récursive, puis
+exécute `configure-module` avec le mot de passe restauré. `clone-module` fait de même avec les
+paramètres de la source. Il lit `DOT_ENABLED` et `DNS_ANY_NETWORK` dans
 `environment.clone-module`, car le core ne copie que les variables que `create-module` n'a pas
 déjà définies sur la destination.
 
@@ -212,6 +212,6 @@ résultat. Un échec n'est qu'un avertissement dans le journal, et la mise à jo
 | --- | --- |
 | `create-module` | active la résolution récursive, ouvre 53/tcp et 53/udp aux réseaux privés |
 | `configure-module` | vérifie l'hôte, écrit le mot de passe et le choix de résolution récursive, définit la route, redémarre le pod, définit le serveur amont de Pi-hole quand la résolution récursive est activée, réinitialise le serveur amont et active la vérification DNSSEC quand elle passe d'activée à désactivée |
-| `get-configuration` | hôte, redirection, Let's Encrypt, résolution récursive, si le port 53 est pris, jamais le mot de passe |
+| `get-configuration` | hôte, Let's Encrypt, résolution récursive, si le port 53 est pris, jamais le mot de passe |
 | `clone-module`, `restore-module` | configurent à nouveau avec les paramètres enregistrés |
 | `destroy-module` | supprime la route, les règles enrichies du port 53 et le service public |

@@ -36,7 +36,6 @@ Füllen Sie die Seite Einstellungen aus, oder starten Sie `configure-module`:
 api-cli run module/pihole1/configure-module --data - <<EOF
 {
   "host": "pihole.example.org",
-  "http2https": true,
   "lets_encrypt": false,
   "webpassword": "Choose,a-Pass1",
   "recursive_resolution": true,
@@ -46,11 +45,11 @@ api-cli run module/pihole1/configure-module --data - <<EOF
 EOF
 ```
 
-`host`, `http2https` und `lets_encrypt` sind erforderlich. Die anderen Felder sind optional.
+`host` und `lets_encrypt` sind erforderlich. Die anderen Felder sind optional. HTTP wird immer
+auf HTTPS umgeleitet.
 
 - `host`: Hostname der Weboberfläche, mit mindestens einem Punkt. Er darf nicht von einer anderen
   Traefik-Route verwendet werden.
-- `http2https`: HTTP auf HTTPS umleiten (true/false).
 - `lets_encrypt`: ein Let's-Encrypt-Zertifikat anfordern (true/false). Benötigt einen
   öffentlichen Namen, der auf den Knoten zeigt.
 - `webpassword`: Passwort der Pi-hole-Weboberfläche. Beim ersten Mal erforderlich. Lassen Sie es
@@ -263,12 +262,12 @@ sowie das Passwort der Weboberfläche. Die Einstellungen des Moduls kommen mit. 
 erstellt.
 
 Eine Wiederherstellung führt `configure-module` erneut aus, mit dem gespeicherten Host, den
-Entscheidungen zu Umleitung, rekursiver Auflösung, DNS über TLS und Port 53 und dem
-gespeicherten Passwort. Ein Backup, das vor der Option für rekursive Auflösung erstellt wurde,
-wird mit ausgeschalteter Option wiederhergestellt. Ein Backup, das vor der Option für Port 53
-erstellt wurde, wird mit auf private Netzwerke beschränktem Port 53 wiederhergestellt. Ein Klon
-übernimmt von der Quelle den Host, die Entscheidungen zu Umleitung, DNS über TLS und Port 53
-sowie das Passwort. Auf dem Zielknoten muss Port 53 frei sein.
+Entscheidungen zu rekursiver Auflösung, DNS über TLS und Port 53 und dem gespeicherten
+Passwort. Ein Backup, das vor der Option für rekursive Auflösung erstellt wurde, wird mit
+ausgeschalteter Option wiederhergestellt. Ein Backup, das vor der Option für Port 53 erstellt
+wurde, wird mit auf private Netzwerke beschränktem Port 53 wiederhergestellt. Ein Klon
+übernimmt von der Quelle den Host, die Entscheidungen zu DNS über TLS und Port 53 sowie das
+Passwort. Auf dem Zielknoten muss Port 53 frei sein.
 
 Eine Wiederherstellung, ein Klon und eine Verschiebung deaktivieren Let's Encrypt, weil das DNS
 möglicherweise noch auf den alten Knoten zeigt. Aktivieren Sie es in den Einstellungen wieder,

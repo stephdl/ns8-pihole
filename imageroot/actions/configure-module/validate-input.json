@@ -6,7 +6,6 @@
     "examples": [
         {
             "host": "pihole.domain.org",
-            "http2https": true,
             "lets_encrypt": true,
             "webpassword": "password",
             "recursive_resolution": true,
@@ -17,7 +16,6 @@
     "type": "object",
     "required": [
         "host",
-        "http2https",
         "lets_encrypt"
     ],
     "properties": {
@@ -35,7 +33,7 @@
         "http2https": {
             "type": "boolean",
             "title": "HTTP to HTTPS redirection",
-            "description": "Redirect all the HTTP requests to HTTPS"
+            "description": "Ignored: HTTP requests are always redirected to HTTPS. Still accepted for old callers."
         },
         "webpassword": {
             "type": "string",

@@ -56,7 +56,7 @@ Check if pihole is installed correctly
     END
 
 Check if pihole can be configured
-    # http2https false keeps the next case on plain HTTP.
+    # The forge release still requires http2https, and the image under test must ignore it
     ${rc} =    Execute Command
     ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","http2https":false,"lets_encrypt":false,"webpassword":"${TEST_PASSWORD}"}'
     ...    return_rc=True  return_stdout=False
@@ -71,7 +71,6 @@ Check if pihole configuration reads back
     Should Be Equal As Integers    ${rc}  0
     ${config} =    Evaluate    json.loads('''${output}''')    modules=json
     Should Be Equal    ${config}[host]    ${TEST_HOST}
-    Should Be Equal    ${config}[http2https]    ${FALSE}
 
 Check if the web password stays out of the environment
     # 10configure_environment_vars writes it to password.env, which the unit
@@ -102,6 +101,14 @@ Check if the update restricts port 53
     ${config} =    Read configuration
     Should Be Equal    ${config}[dns_any_network]    ${FALSE}
     Port 53 is limited to private networks
+
+Check if HTTP is redirected to HTTPS
+    # Also after an update of an instance that had the redirect off
+    ${output}  ${rc} =    Execute Command
+    ...    curl -s -o /dev/null -w '\%{redirect_url}' -H 'Host: ${TEST_HOST}' http://127.0.0.1/admin/login
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Start With    ${output}    https://${TEST_HOST}/
 
 Check if the DNS server answers
     # The pod publishes 53 on the node: resolving through it is what the module
@@ -346,7 +353,7 @@ Check if the configuration does not return the password
 
 Check if a configuration without the password keeps the current one
     ${output}  ${rc} =    Execute Command
-    ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","http2https":false,"lets_encrypt":false}'
+    ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","lets_encrypt":false}'
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     ${output}  ${rc} =    Execute Command
@@ -614,7 +621,7 @@ Pihole login page is served
     # /admin/login, not /admin/: that one is a 302 with an empty body, which
     # curl -f accepts without reaching the application.
     ${output}  ${rc} =    Execute Command
-    ...    curl -fsS -H 'Host: ${TEST_HOST}' http://127.0.0.1/admin/login
+    ...    curl -fsSkL --resolve ${TEST_HOST}:80:127.0.0.1 --resolve ${TEST_HOST}:443:127.0.0.1 http://${TEST_HOST}/admin/login
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     Should Contain    ${output}    ${PIHOLE_TITLE}
@@ -823,7 +830,7 @@ Recursive resolution setting
 Configure recursive resolution
     [Arguments]    ${value}
     ${rc} =    Execute Command
-    ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","http2https":false,"lets_encrypt":false,"recursive_resolution":${value}}'
+    ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","lets_encrypt":false,"recursive_resolution":${value}}'
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
@@ -838,7 +845,7 @@ Configure module
     [Arguments]    ${fields}
     # Validation errors may come on either stream
     ${output}  ${error}  ${rc} =    Execute Command
-    ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","http2https":false,${fields}}'
+    ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}",${fields}}'
     ...    return_rc=True  return_stderr=True
     RETURN    ${output}${error}    ${rc}
 

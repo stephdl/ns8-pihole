@@ -87,7 +87,6 @@ Dans la page Paramètres, basculez **Résolution récursive** et enregistrez. Ou
 api-cli run module/pihole1/configure-module --data - <<EOF
 {
   "host": "pihole.example.org",
-  "http2https": true,
   "lets_encrypt": false,
   "recursive_resolution": true
 }
