@@ -96,7 +96,6 @@ tests/unit/run.sh
 
 ## Traduzioni
 
-La UI è tradotta in inglese, francese, italiano, tedesco, spagnolo, portoghese, portoghese
-brasiliano, basco e arabo, in `ui/public/i18n/<lang>/translation.json`. Questo README e le
-pagine di `docs/` sono tradotti in francese, spagnolo, italiano e tedesco, in
-`README.<lang>.md` e `docs/<lang>/`.
+La UI è tradotta in inglese, francese, italiano, tedesco, spagnolo, portoghese, basco e arabo,
+in `ui/public/i18n/<lang>/translation.json`. Questo README e le pagine di `docs/` sono tradotti
+in francese, spagnolo, italiano e tedesco, in `README.<lang>.md` e `docs/<lang>/`.
